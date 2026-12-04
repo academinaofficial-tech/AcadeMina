@@ -47,7 +47,7 @@ export default async function ExamDetailPage({ params }: { params: { id: string 
     }
 
     return (
-        <main className="mt-20 md:mt-[134px]">
+        <main className="mt-20">
             <ProductDetailClient exam={exam} hasPurchased={hasPurchased} isAdmin={isAdmin} />
         </main>
     );

@@ -43,19 +43,32 @@ const nextConfig = {
         destination: '/column',
         permanent: true,
       },
+      { source: '/about', destination: '/#about', permanent: true },
 
-      // ✅ まだ準備中の機能（coming-soonへ）
-      { source: '/lab', destination: '/coming-soon', permanent: false },
-      { source: '/mentors', destination: '/coming-soon', permanent: false },
-      { source: '/qa', destination: '/coming-soon', permanent: false },
+      // 研究室検索はメンテナンス中（/lab でメンテナンス表示。詳細ページも一覧へ）
+      { source: '/lab/:path+', destination: '/lab', permanent: false },
+
+      // 旧レジページはカートへ（決済はカートから Stripe へ直接進む）
+      { source: '/checkout', destination: '/cart', permanent: false },
+
+      // 非公開の機能への旧URL
+      { source: '/news/:path+', destination: '/news', permanent: false },
+      { source: '/mentors/:path*', destination: '/', permanent: false },
+      { source: '/qa/:path*', destination: '/', permanent: false },
+      { source: '/exam/mentor/:path*', destination: '/', permanent: false },
+      { source: '/exam/qa/:path*', destination: '/', permanent: false },
+      { source: '/mypage/mentor/:path*', destination: '/mypage', permanent: false },
+      { source: '/admin/mentor/:path*', destination: '/mypage', permanent: false },
+      { source: '/admin/qa/:path*', destination: '/mypage', permanent: false },
 
       // ✅ 古い.htmlファイルからの転送
       { source: '/index.html', destination: '/', permanent: true },
-      { source: '/about.html', destination: '/about', permanent: true },
-      { source: '/exam.html', destination: '/exam', permanent: true },
+      { source: '/about.html', destination: '/#about', permanent: true },
+      { source: '/exam', destination: '/exam-store', permanent: true },
+      { source: '/exam.html', destination: '/exam-store', permanent: true },
       { source: '/exam-store.html', destination: '/exam-store', permanent: false },
       { source: '/exam-detail.html', destination: '/exam-detail', permanent: false },
-      { source: '/lab.html', destination: '/coming-soon', permanent: false },
+      { source: '/lab.html', destination: '/lab', permanent: false },
       { source: '/signup.html', destination: '/signup', permanent: true },
       { source: '/contact.html', destination: '/contact', permanent: true },
       { source: '/mypage.html', destination: '/mypage', permanent: true },

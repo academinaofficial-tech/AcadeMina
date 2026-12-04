@@ -2,6 +2,7 @@
 
 import { Lab, University, Department } from "@prisma/client";
 import Link from "next/link";
+import { PageHeading } from "@/components/ui/PageIntro";
 import Image from "next/image";
 
 interface LabWithRelations extends Lab {
@@ -38,7 +39,7 @@ export default function LabDetailClient({ lab }: LabDetailClientProps) {
     return (
         <div className="bg-white min-h-screen">
             {/* Hero Section */}
-            <section className="h-[50vh] relative overflow-hidden bg-gray-900">
+            <section className="relative overflow-hidden bg-gray-900">
                 {lab.heroImage && (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
@@ -48,15 +49,15 @@ export default function LabDetailClient({ lab }: LabDetailClientProps) {
                         className="absolute inset-0 w-full h-full object-cover object-center"
                     />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/20 flex items-end py-16 px-5 md:px-10 z-10">
-                    <div className="max-w-[1000px] mx-auto w-full text-white">
-                        <div className="text-sm md:text-lg font-bold opacity-90 mb-2">
-                            {lab.universityName || lab.university?.name}
-                        </div>
-                        <h1 className="text-3xl md:text-5xl font-extrabold leading-tight mb-6">
-                            {lab.name}
-                        </h1>
-                        <div className="flex gap-2.5 flex-wrap">
+                <div className="relative bg-black/65 px-5 py-12 text-white sm:px-10 md:pt-20 md:pb-16">
+                    <div className="mx-auto max-w-4xl">
+                        <PageHeading
+                            title={lab.name}
+                            description={lab.universityName || lab.university?.name}
+                            centered
+                            inverse
+                        />
+                        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
                             {lab.tags.map((tag) => (
                                 <span
                                     key={tag}
@@ -82,7 +83,7 @@ export default function LabDetailClient({ lab }: LabDetailClientProps) {
                                 href={lab.website}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-block bg-text text-white py-4 px-10 rounded-full font-bold transition-all hover:scale-105"
+                                className="action-button inline-block py-4 px-10 font-bold"
                             >
                                 Visit Official Website ↗
                             </Link>

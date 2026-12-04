@@ -29,7 +29,7 @@ export default function MentorHistoryClient({ requests }: { requests: MentorRequ
                     <p className="mb-4">申込履歴がありません</p>
                     <Link
                         href="/exam/mentor"
-                        className="inline-block px-6 py-3 bg-text text-white rounded-full font-bold text-sm hover:bg-accent transition-colors"
+                        className="action-button inline-block px-6 py-3 font-bold text-sm"
                     >
                         サービスを申し込む
                     </Link>

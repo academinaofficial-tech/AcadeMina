@@ -21,7 +21,7 @@ export default async function AdminExamsPage() {
   });
 
   return (
-    <main className="mt-20 md:mt-[134px] min-h-screen bg-gray-50">
+    <main className="mt-20 min-h-screen bg-gray-50">
       <div className="max-w-4xl mx-auto px-6 py-12">
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-2xl font-bold text-gray-800">教材一覧</h1>

@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
-import { prisma } from "@/lib/prisma";
+import { recordPurchasesFromSession } from "@/lib/purchases";
 import Stripe from "stripe";
 
 export async function POST(req: Request) {
@@ -24,52 +24,11 @@ export async function POST(req: Request) {
 
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
-
-    const userId = session.metadata?.userId;
-    const cartIds = session.metadata?.cartIds?.split(",") || [];
-    const couponCode = session.metadata?.couponCode;
-
-    if (!userId) {
-      console.error("No userId found in session metadata");
-      return new NextResponse("User ID missing", { status: 400 });
-    }
-
-    if (cartIds.length === 0) {
-      console.error("No cartIds found in session metadata");
-      return new NextResponse("Cart IDs missing", { status: 400 });
-    }
-
     try {
-      // 重複処理防止: このセッションで購入済みかチェック
-      const existingPurchase = await prisma.purchase.findFirst({
-        where: { stripeId: session.id },
-      });
-
-      if (!existingPurchase) {
-        // 購入レコードを一括作成
-        await Promise.all(
-          cartIds.map((examId) =>
-            prisma.purchase.create({
-              data: {
-                profileId: userId,
-                examId,
-                stripeId: session.id,
-              },
-            })
-          )
-        );
-
-        // クーポン使用カウントをインクリメント
-        if (couponCode) {
-          await prisma.coupon.update({
-            where: { code: couponCode },
-            data: { usedCount: { increment: 1 } },
-          });
-        }
-      }
-    } catch (dbError) {
-      console.error("Database Error during webhook processing:", dbError);
-      return new NextResponse("Database Error", { status: 500 });
+      await recordPurchasesFromSession(session);
+    } catch (error) {
+      console.error("Webhook purchase recording error:", error);
+      return new NextResponse("Purchase recording failed", { status: 500 });
     }
   }
 

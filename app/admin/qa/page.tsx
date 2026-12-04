@@ -17,7 +17,7 @@ export default async function AdminQaPage() {
     });
 
     return (
-        <main className="mt-20 md:mt-[134px] min-h-screen bg-gray-50">
+        <main className="mt-20 min-h-screen bg-gray-50">
             <div className="max-w-[800px] mx-auto px-5 py-16">
                 <h1 className="text-2xl font-extrabold mb-10">管理画面 / 掲示板カテゴリ管理</h1>
                 <AdminQaClient categories={categories as any} />

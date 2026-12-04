@@ -4,18 +4,35 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { submitOnboarding } from "./action";
 
-export default function OnboardingForm({ universities, themeGroups }: any) {
+export type OnboardingInitialProfile = {
+    university: string;
+    faculty: string | null;
+    department: string | null;
+    grade: string;
+    careerPath: string;
+    targetSchools: { univ: string; faculty: string; dept: string }[];
+    themeIds: string[];
+};
+
+type Target = { selectedUniv: string; selectedFaculty: string; selectedDept: string; isManual: boolean; manualUniv: string; manualFaculty: string; manualDept: string };
+const emptyTarget: Target = { selectedUniv: "", selectedFaculty: "", selectedDept: "", isManual: false, manualUniv: "", manualFaculty: "", manualDept: "" };
+
+export default function OnboardingForm({ universities, themeGroups, initialProfile }: { universities: any[]; themeGroups: any[]; initialProfile?: OnboardingInitialProfile | null }) {
     const searchParams = useSearchParams();
     const redirectTo = searchParams.get("redirect") || "";
+    const isEdit = !!initialProfile;
 
-    // --- 以下、既存のStateはすべてそのまま ---
-    const [selectedUniv, setSelectedUniv] = useState("");
-    const [selectedFaculty, setSelectedFaculty] = useState("");
-    const [selectedDept, setSelectedDept] = useState("");
-    const [isManual, setIsManual] = useState(false);
-    const [manualUniv, setManualUniv] = useState("");
-    const [manualFaculty, setManualFaculty] = useState("");
-    const [manualDept, setManualDept] = useState("");
+    // マスターに存在する大学ならプルダウンで、なければ手入力として初期表示する
+    const isKnownUniv = (name?: string | null) => !!name && universities.some((u: any) => u.name === name);
+    const initialManual = !!initialProfile && !isKnownUniv(initialProfile.university);
+
+    const [selectedUniv, setSelectedUniv] = useState(initialProfile && !initialManual ? initialProfile.university : "");
+    const [selectedFaculty, setSelectedFaculty] = useState(initialProfile && !initialManual ? initialProfile.faculty || "" : "");
+    const [selectedDept, setSelectedDept] = useState(initialProfile && !initialManual ? initialProfile.department || "" : "");
+    const [isManual, setIsManual] = useState(initialManual);
+    const [manualUniv, setManualUniv] = useState(initialManual ? initialProfile!.university : "");
+    const [manualFaculty, setManualFaculty] = useState(initialManual ? initialProfile!.faculty || "" : "");
+    const [manualDept, setManualDept] = useState(initialManual ? initialProfile!.department || "" : "");
 
     const availableFaculties = universities.find((u: any) => u.name === selectedUniv)?.faculties || [];
     const availableDepts = availableFaculties.find((f: any) => f.name === selectedFaculty)?.departments || [];
@@ -33,9 +50,13 @@ export default function OnboardingForm({ universities, themeGroups }: any) {
         setSelectedDept("");
     };
 
-    const [targets, setTargets] = useState([
-        { selectedUniv: "", selectedFaculty: "", selectedDept: "", isManual: false, manualUniv: "", manualFaculty: "", manualDept: "" }
-    ]);
+    const [targets, setTargets] = useState<Target[]>(() => {
+        const saved = initialProfile?.targetSchools?.length ? initialProfile.targetSchools : null;
+        if (!saved) return [{ ...emptyTarget }];
+        return saved.slice(0, 3).map((t) => isKnownUniv(t.univ)
+            ? { ...emptyTarget, selectedUniv: t.univ, selectedFaculty: t.faculty, selectedDept: t.dept }
+            : { ...emptyTarget, isManual: true, manualUniv: t.univ, manualFaculty: t.faculty, manualDept: t.dept });
+    });
 
     const handleTargetChange = (index: number, field: string, value: string) => {
         const newTargets = [...targets];
@@ -59,11 +80,13 @@ export default function OnboardingForm({ universities, themeGroups }: any) {
 
     const addTarget = () => {
         if (targets.length < 3) {
-            setTargets([...targets, { selectedUniv: "", selectedFaculty: "", selectedDept: "", isManual: false, manualUniv: "", manualFaculty: "", manualDept: "" }]);
+            setTargets([...targets, { ...emptyTarget }]);
         }
     };
 
-    const [openGroups, setOpenGroups] = useState<string[]>([]);
+    const [openGroups, setOpenGroups] = useState<string[]>(() =>
+        themeGroups.filter((g: any) => g.themes.some((t: any) => initialProfile?.themeIds.includes(t.id))).map((g: any) => g.id)
+    );
     const toggleGroup = (groupId: string) => {
         setOpenGroups(prev => prev.includes(groupId) ? prev.filter(id => id !== groupId) : [...prev, groupId]);
     };
@@ -120,7 +143,7 @@ export default function OnboardingForm({ universities, themeGroups }: any) {
                     </div>
                 )}
 
-                <select name="grade" className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl mt-4" required>
+                <select name="grade" defaultValue={initialProfile?.grade || ""} className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl mt-4" required>
                     <option value="">学年を選択してください</option>
                     <option value="B1">学部1年</option>
                     <option value="B2">学部2年</option>
@@ -138,7 +161,7 @@ export default function OnboardingForm({ universities, themeGroups }: any) {
                 <div className="flex justify-between items-center border-b pb-2">
                     <label className="font-bold text-lg">志望大学院・専攻（任意 / 最大3つ）</label>
                     {targets.length < 3 && (
-                        <button type="button" onClick={addTarget} className="text-sm bg-gray-100 text-gray-700 font-semibold px-4 py-2 rounded-full hover:bg-gray-200 transition">
+                        <button type="button" onClick={addTarget} className="action-button text-sm font-semibold px-4 py-2">
                             + 志望校を追加
                         </button>
                     )}
@@ -156,7 +179,8 @@ export default function OnboardingForm({ universities, themeGroups }: any) {
                                 <option value="other">その他（手入力）</option>
                             </select>
                             {target.isManual ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <input placeholder="大学名" value={target.manualUniv} onChange={e => handleTargetChange(index, "manualUniv", e.target.value)} className="w-full p-4 bg-white border rounded-xl" />
                                     <input placeholder="学部名" value={target.manualFaculty} onChange={e => handleTargetChange(index, "manualFaculty", e.target.value)} className="w-full p-4 bg-white border rounded-xl" />
                                     <input placeholder="学科・専攻名" value={target.manualDept} onChange={e => handleTargetChange(index, "manualDept", e.target.value)} className="w-full p-4 bg-white border rounded-xl" />
                                 </div>
@@ -189,11 +213,12 @@ export default function OnboardingForm({ universities, themeGroups }: any) {
                                     <span className="font-bold text-gray-700">{group.name}</span>
                                     <span className="text-gray-400 font-mono text-xl">{isOpen ? "−" : "＋"}</span>
                                 </button>
-                                {isOpen && (
-                                    <div className="p-4 grid grid-cols-2 md:grid-cols-3 gap-3 border-t border-gray-100">
+                                {/* 閉じたグループのチェックも送信されるよう、非表示にするだけで描画は残す */}
+                                {(
+                                    <div className={`${isOpen ? "grid" : "hidden"} p-4 grid-cols-2 md:grid-cols-3 gap-3 border-t border-gray-100`}>
                                         {group.themes.map((theme: any) => (
                                             <label key={theme.id} className="flex items-start gap-2 cursor-pointer p-2 rounded-lg hover:bg-gray-50 transition">
-                                                <input type="checkbox" name="themes" value={theme.id} className="w-5 h-5 mt-0.5 accent-accent flex-shrink-0" />
+                                                <input type="checkbox" name="themes" value={theme.id} defaultChecked={initialProfile?.themeIds.includes(theme.id)} className="w-5 h-5 mt-0.5 accent-accent flex-shrink-0" />
                                                 <span className="text-sm font-semibold text-gray-800 leading-snug">{theme.name}</span>
                                             </label>
                                         ))}
@@ -208,7 +233,7 @@ export default function OnboardingForm({ universities, themeGroups }: any) {
             {/* === 4. キャリアパス === */}
             <div>
                 <label className="block font-bold text-lg mb-3 border-b pb-2">将来のキャリアパス <span className="text-red-500">*</span></label>
-                <select name="careerPath" className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl" required>
+                <select name="careerPath" defaultValue={initialProfile?.careerPath || ""} className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl" required>
                     <option value="">選択してください</option>
                     <option value="Corporate">修士卒で企業就職</option>
                     <option value="Academia">博士進学 (アカデミア志望)</option>
@@ -218,8 +243,8 @@ export default function OnboardingForm({ universities, themeGroups }: any) {
                 </select>
             </div>
 
-            <button type="submit" className="w-full p-5 bg-text text-white text-xl font-bold rounded-full transition-all hover:bg-accent hover:scale-[1.01] shadow-lg">
-                回答してマイページへ
+            <button type="submit" className="action-button w-full p-5 text-xl font-bold">
+                {isEdit ? "保存する" : redirectTo ? "回答して続ける" : "回答してマイページへ"}
             </button>
         </form>
     );

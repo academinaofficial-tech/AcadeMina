@@ -45,11 +45,11 @@ export default function DownloadPdfButton({ examId, hasPdfKey }: DownloadPdfButt
         <button 
            onClick={handleDownload}
            disabled={loading}
-           className="mt-4 bg-accent text-white px-4 py-2 rounded-lg text-xs font-bold hover:brightness-110 shadow-sm active:scale-95 disabled:opacity-50 transition-all inline-flex items-center gap-2"
+           className="action-button mt-4 px-4 py-2 text-xs font-bold inline-flex items-center gap-2"
         >
             {loading ? (
                 <>
-                    <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                    <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
                     準備中...
                 </>
             ) : (

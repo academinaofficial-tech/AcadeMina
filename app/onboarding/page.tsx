@@ -2,8 +2,12 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import OnboardingForm from "./OnboardingForm";
+import PageIntro from "@/components/ui/PageIntro";
+import { safeRedirectPath } from "@/lib/safeRedirect";
 
-export default async function OnboardingPage() {
+export default async function OnboardingPage({ searchParams }: { searchParams: { redirect?: string; edit?: string } }) {
+    const isEdit = searchParams.edit === "1";
+    const redirectTo = safeRedirectPath(searchParams.redirect);
     // 0. すでにプロフィールがある場合はマイページへ
     const { userId } = await auth();
     const user = await currentUser();
@@ -12,6 +16,7 @@ export default async function OnboardingPage() {
     const userEmail = user.emailAddresses[0].emailAddress;
 
     const profile = await prisma.profile.findFirst({
+        include: { interestThemes: { select: { id: true } } },
         where: {
             OR: [
                 { id: userId },
@@ -33,7 +38,8 @@ export default async function OnboardingPage() {
                 console.error("Failed to sync profile ID:", err);
             }
         }
-        redirect("/mypage");
+        // 編集（?edit=1）でなければ、登録済みの人は戻り先かマイページへ
+        if (!isEdit) redirect(redirectTo || "/mypage");
     }
 
     // 1. 大学・学部・専攻のマスターデータを取得
@@ -57,17 +63,25 @@ export default async function OnboardingPage() {
     });
 
     return (
-        <main className="min-h-screen pt-[180px] pb-[100px] px-5 bg-white">
-            <div className="max-w-[800px] mx-auto bg-white p-10 rounded-2xl shadow-xl">
-                <h1 className="text-3xl font-extrabold text-center mb-8">
-                    アンケートにご協力ください
-                </h1>
-                <p className="text-center text-gray-600 mb-10">
-                    あなたに最適なキャリアパスと教材を提案するために、現在の状況を教えてください。
-                </p>
-
-                {/* クライアントコンポーネントにデータを渡す */}
-                <OnboardingForm universities={universities} themeGroups={themeGroups} />
+        <main className="mt-20 min-h-screen bg-white pb-[100px]">
+            <PageIntro
+                title={profile ? "プロフィール編集" : "プロフィール登録"}
+                description={profile ? "登録内容を変更できます。" : "あなたに合った教材を提案するために、現在の状況や志望校を教えてください。"}
+            />
+            <div className="mx-auto mt-10 max-w-[800px] px-5 sm:px-10">
+                <OnboardingForm
+                    universities={universities}
+                    themeGroups={themeGroups}
+                    initialProfile={profile ? {
+                        university: profile.university,
+                        faculty: profile.faculty,
+                        department: profile.department,
+                        grade: profile.grade,
+                        careerPath: profile.careerPath,
+                        targetSchools: Array.isArray(profile.targetSchools) ? (profile.targetSchools as any[]) : [],
+                        themeIds: profile.interestThemes.map((t) => t.id),
+                    } : null}
+                />
             </div>
         </main>
     );

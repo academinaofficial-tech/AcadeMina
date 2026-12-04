@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/lib/cartStore";
+import { useAuth } from "@clerk/nextjs";
 
 type CouponResult = {
     discountType: "PERCENT" | "FIXED";
@@ -14,6 +15,7 @@ type CouponResult = {
 export default function CartClient() {
     const { items, removeItem, clearCart } = useCartStore();
     const router = useRouter();
+    const { isLoaded, isSignedIn } = useAuth();
 
     const [couponCode, setCouponCode] = useState("");
     const [coupon, setCoupon] = useState<CouponResult | null>(null);
@@ -47,28 +49,45 @@ export default function CartClient() {
     };
 
     const handleCheckout = async () => {
-        if (items.length === 0) return;
-        setCheckoutLoading(true);
+        if (items.length === 0 || !isLoaded) return;
 
-        const res = await fetch("/api/checkout", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                examIds: items.map((i) => i.examId),
-                couponCode: coupon ? couponCode.trim() : undefined,
-            }),
-        });
-        const data = await res.json();
-
-        if (data.url) {
-            clearCart();
-            window.location.href = data.url;
-        } else if (res.status === 401) {
-            router.push(`/account/login?redirect_url=/cart`);
-        } else {
-            alert(data.error || "エラーが発生しました。時間を置いて再度お試しください。");
-            setCheckoutLoading(false);
+        // 未ログインなら API を呼ばずにログインへ（戻り先はカート）
+        if (!isSignedIn) {
+            router.push(`/account/login?redirect_url=${encodeURIComponent("/cart")}`);
+            return;
         }
+
+        setCheckoutLoading(true);
+        try {
+            const res = await fetch("/api/checkout", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    examIds: items.map((i) => i.examId),
+                    couponCode: coupon ? couponCode.trim() : undefined,
+                }),
+            });
+            const data = await res.json().catch(() => null);
+
+            // カートは購入完了ページで空にする（Stripe でキャンセルして戻ってきても残るように）
+            if (data?.url) {
+                window.location.href = data.url;
+                return;
+            }
+            if (res.status === 401) {
+                router.push(`/account/login?redirect_url=${encodeURIComponent("/cart")}`);
+            } else if (data?.error === "profile_required") {
+                router.push(`/onboarding?redirect=${encodeURIComponent("/cart")}`);
+            } else if (data?.error === "already_purchased") {
+                alert("カート内の教材はすべて購入済みです。");
+                clearCart();
+            } else {
+                alert("エラーが発生しました。時間を置いて再度お試しください。");
+            }
+        } catch {
+            alert("通信エラーが発生しました。");
+        }
+        setCheckoutLoading(false);
     };
 
     return (
@@ -94,7 +113,7 @@ export default function CartClient() {
                                     className="w-24 h-24 md:w-32 md:h-32 rounded-2xl overflow-hidden bg-gray-100 shrink-0"
                                 >
                                     <img
-                                        src={item.image || "/placeholder.png"}
+                                        src={item.image || "/images/exam.png"}
                                         alt={item.title}
                                         className="w-full h-full object-cover"
                                     />

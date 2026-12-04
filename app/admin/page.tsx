@@ -40,7 +40,7 @@ export default async function AdminTopPage() {
   if (!isAdmin) redirect("/");
 
   return (
-    <main className="mt-20 md:mt-[134px] min-h-screen bg-gray-50">
+    <main className="mt-20 min-h-screen bg-gray-50">
       <div className="max-w-3xl mx-auto px-6 py-12">
         <h1 className="text-2xl font-bold text-gray-800 mb-8">管理画面</h1>
 

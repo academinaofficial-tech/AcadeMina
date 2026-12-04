@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import DownloadPdfButton from "@/app/mypage/DownloadPdfButton";
 import { useCartStore } from "@/lib/cartStore";
+import { useAuth } from "@clerk/nextjs";
 
 interface ProductDetailClientProps {
     exam: Exam;
@@ -16,6 +17,7 @@ interface ProductDetailClientProps {
 export default function ProductDetailClient({ exam, hasPurchased = false, isAdmin = false }: ProductDetailClientProps) {
     const [buyNowLoading, setBuyNowLoading] = useState(false);
     const router = useRouter();
+    const { isLoaded, isSignedIn } = useAuth();
     const { addItem, isInCart } = useCartStore();
     const inCart = isInCart(exam.id);
 
@@ -29,8 +31,18 @@ export default function ProductDetailClient({ exam, hasPurchased = false, isAdmi
         router.push("/cart");
     };
 
+    const productPath = `/exam/product/${exam.id}`;
+    const loginUrl = `/account/login?redirect_url=${encodeURIComponent(productPath)}`;
+
     const handleBuyNow = async () => {
-        if (buyNowLoading) return;
+        if (buyNowLoading || !isLoaded) return;
+
+        // 未ログインなら API を呼ばずにログインへ（戻り先はこの商品ページ）
+        if (!isSignedIn) {
+            router.push(loginUrl);
+            return;
+        }
+
         setBuyNowLoading(true);
         try {
             const res = await fetch("/api/checkout", {
@@ -38,19 +50,26 @@ export default function ProductDetailClient({ exam, hasPurchased = false, isAdmi
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ examIds: [exam.id] }),
             });
-            const data = await res.json();
-            if (data.url) {
+            const data = await res.json().catch(() => null);
+            if (data?.url) {
                 window.location.href = data.url;
-            } else if (res.status === 401) {
-                router.push(`/account/login?redirect_url=/exam/product/${exam.id}`);
+                return;
+            }
+            if (res.status === 401) {
+                router.push(loginUrl);
+            } else if (data?.error === "profile_required") {
+                // 購入前にプロフィール登録を済ませ、終わったらこの商品ページへ戻す
+                router.push(`/onboarding?redirect=${encodeURIComponent(productPath)}`);
+            } else if (data?.error === "already_purchased") {
+                alert("この教材は購入済みです。");
+                router.refresh();
             } else {
                 alert("エラーが発生しました。時間を置いて再度お試しください。");
-                setBuyNowLoading(false);
             }
         } catch {
             alert("通信エラーが発生しました。");
-            setBuyNowLoading(false);
         }
+        setBuyNowLoading(false);
     };
 
     return (
@@ -80,7 +99,7 @@ export default function ProductDetailClient({ exam, hasPurchased = false, isAdmi
                 {/* Main Content */}
                 <div className="flex-1">
                     <div className="w-full aspect-video rounded-3xl overflow-hidden bg-gray-100 mb-10 shadow-sm">
-                        <img src={exam.image || "/placeholder.png"} alt={exam.title} className="w-full h-full object-cover" />
+                        <img src={exam.image || "/images/exam.png"} alt={exam.title} className="w-full h-full object-cover" />
                     </div>
 
                     <div className="mb-10">
@@ -119,7 +138,7 @@ export default function ProductDetailClient({ exam, hasPurchased = false, isAdmi
                 </div>
 
                 {/* Pricing / CTA Panel */}
-                <aside className="w-full md:w-[350px] shrink-0 md:sticky md:top-[160px]">
+                <aside className="w-full md:w-[350px] shrink-0 md:sticky md:top-26">
                     <div className="bg-white border-2 border-gray-100 rounded-3xl p-8 shadow-xl">
                         <div className="mb-8">
                             <div className="text-3xl font-black text-text mb-1">

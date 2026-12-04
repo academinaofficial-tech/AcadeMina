@@ -43,7 +43,7 @@ export default async function Page({ params }: PageProps) {
     });
 
     return (
-        <main className="mt-20 md:mt-[134px]">
+        <main className="mt-20">
             <ExamDetailClient
                 department={department}
                 products={products}

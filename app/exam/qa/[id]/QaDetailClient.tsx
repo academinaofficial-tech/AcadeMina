@@ -85,7 +85,7 @@ export default function QaDetailClient({
                     {canDeleteQuestion && (
                         <button
                             onClick={deleteQuestion}
-                            className="text-xs text-gray-400 hover:text-red-500 transition-colors"
+                            className="action-button px-3 py-1 text-xs font-bold"
                         >
                             削除
                         </button>
@@ -146,7 +146,7 @@ export default function QaDetailClient({
                                         <button
                                             onClick={() => deleteAnswer(answer.id)}
                                             disabled={deletingAnswerId === answer.id}
-                                            className="text-xs text-gray-400 hover:text-red-500 transition-colors disabled:opacity-50"
+                                            className="action-button px-3 py-1 text-xs font-bold"
                                         >
                                             削除
                                         </button>
@@ -177,7 +177,7 @@ export default function QaDetailClient({
                             <button
                                 type="submit"
                                 disabled={submitting || !answerBody.trim()}
-                                className="px-8 py-3 bg-text text-white rounded-full font-bold text-sm hover:opacity-80 transition-opacity disabled:opacity-50"
+                                className="action-button px-8 py-3 font-bold text-sm"
                             >
                                 {submitting ? "投稿中..." : "回答する"}
                             </button>

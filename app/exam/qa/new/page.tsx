@@ -12,7 +12,7 @@ export default async function QaNewPage() {
     });
 
     return (
-        <main className="mt-20 md:mt-[134px] min-h-screen bg-gray-50">
+        <main className="mt-20 min-h-screen bg-gray-50">
             <div className="max-w-[720px] mx-auto px-5 py-16">
                 <div className="mb-10">
                     <p className="text-xs font-bold tracking-[0.2em] text-accent uppercase mb-2">Q&amp;A Board</p>

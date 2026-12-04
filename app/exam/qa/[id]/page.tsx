@@ -30,7 +30,7 @@ export default async function QaDetailPage({ params }: { params: { id: string } 
     if (!question) notFound();
 
     return (
-        <main className="mt-20 md:mt-[134px] min-h-screen bg-gray-50">
+        <main className="mt-20 min-h-screen bg-gray-50">
             <div className="max-w-[860px] mx-auto px-5 py-12">
                 {/* パンくず */}
                 <nav className="flex items-center gap-2 text-sm text-gray-400 mb-8">

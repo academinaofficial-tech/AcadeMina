@@ -1,41 +1,17 @@
 import { SignIn } from "@clerk/nextjs";
-import Link from "next/link";
+import AuthLayout, { authAppearance } from "@/components/auth/AuthLayout";
+import { safeRedirectPath } from "@/lib/safeRedirect";
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: { searchParams: { redirect_url?: string } }) {
+    // 戻り先（?redirect_url=）は Clerk がログイン後に使う。新規登録へ切り替えても引き継ぐ
+    const redirectUrl = safeRedirectPath(searchParams.redirect_url);
+    const signupHref = redirectUrl ? `/account/signup?redirect_url=${encodeURIComponent(redirectUrl)}` : "/account/signup";
+    // ログイン画面から Google で新規作成された場合も、プロフィール入力を経由させる
+    const onboardingUrl = redirectUrl ? `/onboarding?redirect=${encodeURIComponent(redirectUrl)}` : "/onboarding";
+
     return (
-        <main className="min-h-screen pt-[180px] pb-[100px] bg-white">
-            <div className="max-w-[800px] mx-auto px-5">
-                {/* Custom Title Section */}
-                <div className="text-center mb-12">
-                    <h1 className="text-[2rem] font-black text-black inline-block relative pb-3 border-b-4 border-black">
-                        ログイン
-                    </h1>
-                </div>
-
-                {/* Clerk SignIn Component */}
-                <div className="flex justify-center w-full">
-                    <SignIn
-                        routing="path"
-                        path="/account/login"
-                        signUpUrl="/account/signup"
-                        appearance={{
-                            elements: {
-                                // globals.css で強力に上書きするため、ここでは最低限の指定のみ
-                                rootBox: "w-full flex justify-center",
-                                cardBox: "w-full",
-                                card: "w-full bg-transparent shadow-none",
-                            }
-                        }}
-                    />
-                </div>
-
-                {/* Additional Japanese-specific info */}
-                <div className="mt-16 text-center text-[0.85rem] text-gray-500 leading-relaxed max-w-[600px] mx-auto">
-                    <div className="flex justify-center gap-6 opacity-30">
-                        <img src="/images/icon.png" alt="AcadeMina" className="h-8 grayscale" />
-                    </div>
-                </div>
-            </div>
-        </main>
+        <AuthLayout title="ログイン" switchLabel="はじめてご利用の方" switchHref={signupHref} switchText="無料新規会員登録">
+            <SignIn routing="path" path="/account/login" signUpUrl={signupHref} signUpForceRedirectUrl={onboardingUrl} appearance={authAppearance} />
+        </AuthLayout>
     );
 }

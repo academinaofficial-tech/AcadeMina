@@ -13,7 +13,7 @@ export default async function AdminCouponsPage() {
     const coupons = await prisma.coupon.findMany({ orderBy: { createdAt: "desc" } });
 
     return (
-        <main className="mt-20 md:mt-[134px] min-h-screen bg-gray-50/50 py-12 px-5">
+        <main className="mt-20 min-h-screen bg-gray-50/50 py-12 px-5">
             <div className="max-w-4xl mx-auto">
                 <div className="flex items-center justify-between mb-8">
                     <h1 className="text-3xl font-extrabold text-text">クーポン管理</h1>

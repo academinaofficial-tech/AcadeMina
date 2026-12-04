@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function CartPage() {
     return (
-        <main className="mt-20 md:mt-[134px] min-h-screen bg-gray-50/30">
+        <main className="mt-20 min-h-screen bg-gray-50/30">
             <CartClient />
         </main>
     );

@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getArticles, formatDate } from "@/lib/cms";
+import Image from "next/image";
+import { getArticles, getNews, formatDate } from "@/lib/cms";
+import ArticleRail, { type RailArticle } from "@/components/ui/ArticleRail";
+import HomeSignupLink from "@/components/ui/HomeSignupLink";
+import { MEMBER_UNIVERSITIES } from "@/lib/universities";
 
 export const metadata: Metadata = {
   title: "AcadeMina（アカデミナ）｜大学院受験の過去問・合格体験記・研究室情報",
@@ -11,112 +15,200 @@ export const metadata: Metadata = {
   },
 };
 
+
 export default async function Page() {
-  const data = await getArticles({ limit: 100 });
+  const [{ contents: articles }, { contents: news }] = await Promise.all([
+    getArticles({ limit: 100 }),
+    getNews({ limit: 3 }),
+  ]);
 
-  const columnArticles = data.contents
-    .filter((a: any) => a.category?.article_type === "column")
-    .slice(0, 3);
+  const columns: RailArticle[] = articles
+    .filter((article) => article.category?.article_type === "column")
+    .slice(0, 5)
+    .map((article) => ({
+      id: article.id,
+      title: article.title,
+      href: `/column/${article.slug || article.id}`,
+      image: article.eyecatch?.url,
+      context: article.category?.category,
+      publishedAt: article.publishedAt,
+      dateLabel: article.publishedAt ? formatDate(article.publishedAt) : undefined,
+    }));
 
-  const newsArticles = data.contents
-    .filter((a: any) => a.category?.article_type === "news")
-    .slice(0, 3);
+  const stories: RailArticle[] = articles
+    .filter((article) => article.category?.article_type === "story")
+    .slice(0, 5)
+    .map((article) => {
+      const school = article.school_info || article;
+      return {
+        id: article.id,
+        title: article.title,
+        href: `/story/${article.slug || article.id}`,
+        image: article.eyecatch?.url,
+        context: [school.university, school.faculty, school.major].filter(Boolean).join(" / "),
+        publishedAt: article.publishedAt,
+        dateLabel: article.publishedAt ? formatDate(article.publishedAt) : undefined,
+      };
+    });
 
   return (
-    <main>
-      <section className="relative h-[92vh] flex items-center px-5 md:px-10 text-white bg-[#333] bg-[linear-gradient(rgba(0,0,0,0.35),rgba(0,0,0,0.35)),url('/images/hero.png')] bg-cover bg-center mt-20 md:mt-[134px]">
-        <div className="max-w-[1200px] w-full mx-auto">
-          <h1 className="text-[2.8rem] md:text-[4.5rem] leading-[1.1] font-extrabold mb-[30px] tracking-[-0.02em]">
-            <span className="sr-only">大学院受験対策プラットフォーム AcadeMina - </span>
-            We Support<br/>The Next Generation<br/>of Researchers
-          </h1>
-          <p className="text-[1.15rem] max-w-[600px] mb-[50px] font-medium leading-[1.8]">学問の最前線を目指すあなたへ。<br />研究室選びから大学院入試突破、その先のキャリアまで。アカデミアへの挑戦をトータルプロデュースします。</p>
-          <Link className="inline-block bg-white text-text px-10 py-[15px] rounded-full font-bold text-[1rem] transition-transform duration-200 hover:-translate-y-0.5" href="/about">AcadeMinaとは</Link>
-        </div>
-      </section>
-
-      <section className="w-full" id="services" aria-label="サービス紹介">
-        <div className="flex flex-col md:flex-row flex-wrap min-h-[70vh]">
-          <article className="flex-1 min-w-[300px] relative p-20 md:p-[80px_40px] flex flex-col justify-between text-white bg-[#444] bg-cover bg-center transition-all duration-300 hover:brightness-110 cursor-pointer bg-[linear-gradient(rgba(0,0,0,0.45),rgba(0,0,0,0.45)),url('/images/lab.png')] border-b border-white/20 md:border-b-0 md:border-r border-white/20">
-            <Link className="absolute top-0 left-0 w-full h-full z-10" href="/lab"></Link>
-            <div className="relative z-20">
-              <span className="block text-[0.85rem] font-bold text-accent-light mb-5 uppercase tracking-widest">01 / Research Database</span>
-              <h2 className="text-[2rem] md:text-[2.8rem] font-extrabold leading-[1.2] mb-5">研究室検索</h2>
-              <p className="text-[1.05rem] mb-10 opacity-90 max-w-[500px]">ブラックボックス化しがちな「研究室の実態」を可視化。<br />自分にぴったりの環境を見つけましょう。</p>
-              <ul className="list-none border-t border-white/30 pt-5">
-                <li className="mb-2.5 flex items-center font-semibold before:content-['→'] before:mr-2.5 before:text-accent-light">研究内容・プロジェクトの詳細</li>
-                <li className="mb-2.5 flex items-center font-semibold before:content-['→'] before:mr-2.5 before:text-accent-light">教授・研究室へのコンタクト先</li>
-                <li className="mb-2.5 flex items-center font-semibold before:content-['→'] before:mr-2.5 before:text-accent-light">研究室ごとの特徴</li>
-              </ul>
-            </div>
-            <Link className="relative z-20 mt-auto font-bold text-[1.1rem] underline underline-offset-4" href="/lab">研究室を探す →</Link>
-          </article>
-          
-          <article className="flex-1 min-w-[300px] relative p-20 md:p-[80px_40px] flex flex-col justify-between text-white bg-[#444] bg-cover bg-center transition-all duration-300 hover:brightness-110 cursor-pointer bg-[linear-gradient(rgba(0,0,0,0.45),rgba(0,0,0,0.45)),url('/images/exam.png')] border-b border-white/20 md:border-b-0">
-            <Link className="absolute top-0 left-0 w-full h-full z-10" href="/exam"></Link>
-            <div className="relative z-20">
-              <span className="block text-[0.85rem] font-bold text-accent-light mb-5 uppercase tracking-widest">02 / Exam Strategy</span>
-              <h2 className="text-[2rem] md:text-[2.8rem] font-extrabold leading-[1.2] mb-5">院試マスター</h2>
-              <p className="text-[1.05rem] mb-10 opacity-90 max-w-[400px]">過去問解説から合格体験記まで、<br />院試突破に必要なナレッジをすべて凝縮。</p>
-              <ul className="list-none border-t border-white/30 pt-5">
-                <li className="mb-2.5 flex items-center font-semibold before:content-['→'] before:mr-2.5 before:text-accent-light">院試過去問の解答・解説</li>
-                <li className="mb-2.5 flex items-center font-semibold before:content-['→'] before:mr-2.5 before:text-accent-light">オリジナル対策・予想問題</li>
-                <li className="mb-2.5 flex items-center font-semibold before:content-['→'] before:mr-2.5 before:text-accent-light">合格者の体験記・研究計画書</li>
-              </ul>
-            </div>
-            <Link className="relative z-20 mt-auto font-bold text-[1.1rem] underline underline-offset-4" href="/exam">対策を始める →</Link>
-          </article>
-        </div>
-      </section>
-
-      <section className="px-5 md:px-10 py-[100px] max-w-[1200px] w-full mx-auto" id="column" aria-label="コラム記事">
-        <div className="flex justify-between items-end mb-10 border-b-2 border-text pb-5">
-          <h2 className="text-[2.5rem] font-extrabold">Column</h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-10 mb-[60px]">
-          {columnArticles.map((a: any) => {
-            const imgUrl = a.eyecatch ? a.eyecatch.url : '/images/col-placeholder.jpg';
-            return (
-              <Link href={`/column/${a.slug || a.id}`} key={a.id} className="flex flex-col cursor-pointer transition-transform duration-300 hover:-translate-y-1.5 group">
-                <div className="h-[200px] bg-gray bg-cover bg-center rounded-t-md border border-b-0 border-border" style={{ backgroundImage: `url('${imgUrl}')` }}></div>
-                <div className="p-5 border border-border rounded-b-md flex-1 bg-white">
-                  <div className="text-[0.8rem] text-gray-500 mb-2 font-medium">{formatDate(a.publishedAt)} / {a.category?.category || 'Column'}</div>
-                  <h3 className="text-[1rem] font-bold leading-[1.6] group-hover:text-blue-600 transition-colors">{a.title}</h3>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-        <div className="text-center">
-          <Link className="inline-block border border-text px-10 py-3 rounded-full font-semibold transition-all duration-200 hover:bg-text hover:text-white" href="/column">コラム一覧へ</Link>
-        </div>
-      </section>
-
-      <div className="w-full bg-[#fafafa]">
-        <section className="px-5 md:px-10 py-[100px] max-w-[1200px] w-full mx-auto" id="news" aria-label="ニュース">
-          <div className="flex justify-between items-end mb-10 border-b-2 border-text pb-5">
-            <h2 className="text-[2.5rem] font-extrabold">News</h2>
-            <Link className="font-semibold text-[0.9rem] hover:opacity-70 transition-opacity" href="/news">一覧を見る →</Link>
+    <main className="mt-20">
+      <section className="home-hero">
+        <Image
+          src="/images/exam-hero.png"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[65%_center] lg:object-center"
+        />
+        <div className="site-container flex min-h-[max(29rem,calc(100svh-5rem))] items-end py-10 md:min-h-[max(26rem,calc(100svh-5rem))] md:items-center md:py-14">
+          <div className="relative z-10">
+            <p className="mb-5 flex items-center gap-3 text-sm font-bold tracking-[0.12em] text-accent-light">
+              <span aria-hidden="true" className="h-px w-7 bg-current" />
+              大学院入試対策
+            </p>
+            <h1 className="text-[clamp(1.4rem,7.25vw,2.5rem)] leading-[1.2] font-black tracking-tight md:text-[clamp(2.1rem,4.2vw,3.75rem)]">
+              「本当」の院試対策を、
+              <span className="block text-accent-light">ここから。</span>
+            </h1>
+            <p className="mt-5 max-w-[34rem] text-base leading-[1.85] text-white/90 md:mt-7 md:text-lg">
+              大学院入試の過去問解説と、先輩の合格体験記。<br className="hidden lg:block" />
+              志望する大学・研究科から、自分に合う対策を探せます。
+            </p>
+            <HomeSignupLink />
           </div>
-          <ul className="list-none border-t border-border">
-            {newsArticles.map((n: any) => (
-              <li key={n.id} className="flex flex-col md:flex-row md:items-center py-[25px] border-b border-border transition-colors duration-200 hover:bg-white group px-4 -mx-4 rounded-lg">
-                <Link href={`/news/${n.slug || n.id}`} className="flex flex-col md:flex-row md:items-center w-full">
-                  <time dateTime={n.publishedAt} className="font-bold text-[0.9rem] text-[#666] md:w-[120px] shrink-0 mb-2 md:mb-0">{formatDate(n.publishedAt)}</time>
-                  <span className="text-[1rem] font-semibold flex-1 group-hover:text-blue-600 transition-colors">{n.title}</span>
-                  <span className="ml-0 md:ml-5 text-[1.2rem] hidden md:block opacity-0 group-hover:opacity-100 transition-opacity text-blue-600">→</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+        </div>
+      </section>
+
+      <section className="site-container pt-16 pb-10 md:pt-24 md:pb-13" aria-labelledby="news-heading">
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] md:gap-x-8">
+          <h2 id="news-heading" className="text-xl font-extrabold tracking-tight text-text md:text-2xl">お知らせ</h2>
+          <div className="min-w-0">
+            {news.length ? (
+              <ul className="divide-y divide-border border-y border-border">
+                {news.map((article) => (
+                  <li key={article.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-baseline sm:gap-5">
+                    <time dateTime={article.publishedAt} className="w-24 shrink-0 text-sm font-medium tabular-nums text-slate-600">{formatDate(article.publishedAt)}</time>
+                    <p className="text-sm font-semibold leading-relaxed break-words text-text md:text-base">{article.title}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-sm text-slate-600">現在、お知らせはありません。</p>}
+            <div className="mt-4 text-right">
+              <Link href="/news" className="editorial-link inline-flex items-center gap-2">一覧はこちら <span aria-hidden="true">→</span></Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="about" className="scroll-mt-20">
+        <section className="py-[120px] px-5 sm:px-10 max-w-[800px] mx-auto text-center">
+          <h2 className="text-[1.2rem] font-bold mb-[60px] inline-block border-b border-black pb-2.5">Our Core Purpose</h2>
+          <div className="font-serif text-[1.1rem] leading-[2.4] mb-10 text-center">
+            <p>
+              先進国の中で、日本の大学院進学率は異常なほど低い水準にあります。<br />
+              「知」への探求心を持ちながらも、情報の非対称性や将来への不安から、<br />
+              研究の道を諦めてしまう学生があまりにも多いのが現状です。
+            </p>
+            <br />
+            <p>
+              私たちは、<strong className="font-bold bg-[linear-gradient(transparent_70%,#e6eeff_70%)]">院進における学生の「不」をなくす</strong>ために存在します。<br />
+              わからない、見つからない、対策できない。<br />
+              そんな障壁を取り除き、誰でも気軽に、当たり前のように大学院進学に挑戦できる。<br />
+              そんな環境を作ることで、次世代の研究者を増やしていきます。
+            </p>
+          </div>
+        </section>
+
+        <section className="bg-[#111] text-white py-[100px] px-5 sm:px-10">
+          <div className="max-w-[1240px] mx-auto flex flex-col xl:flex-row items-center gap-[48px] xl:gap-[50px]">
+            <div className="xl:flex-1 xl:min-w-0">
+              <h2 className="text-[2.5rem] font-extrabold mb-[30px] font-sans">Who We Are</h2>
+              <p className="text-[1rem] leading-[2] opacity-90">
+                このサービスを運営しているのは、実際に院試を経験し、<br />
+                アカデミアの道を選んだ現役の東京大学や東京科学大学などの大学院生たちです。<br /><br />
+                私たち自身もかつて、情報の少なさや研究室選びの難しさに苦悩しました。<br />
+                同じ痛みを経験した当事者だからこそ、<br />
+                本当に必要な情報、本当に欲しかった支援を届けることができます。<br />
+                私たちは、あなたの挑戦の、一番近くにいる伴走者です。
+              </p>
+            </div>
+            <ul className="grid w-full max-w-[760px] grid-cols-2 gap-2 xl:w-[46%] xl:max-w-none xl:shrink-0" aria-label="運営メンバーの在籍大学">
+              {MEMBER_UNIVERSITIES.map((university) => (
+                <li key={university.name} className="relative aspect-[4/3] overflow-hidden rounded-sm bg-white/10">
+                  {university.image ? (
+                    <Image src={university.image} alt={university.name} fill sizes="(min-width: 1280px) 290px, (min-width: 768px) 380px, 50vw" className="object-cover" />
+                  ) : (
+                    <span className="flex h-full items-center justify-center p-3 text-center text-sm font-bold text-white/80">{university.name}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="py-[120px] px-5 sm:px-10 max-w-[1200px] mx-auto">
+          <div className="text-center mb-[80px]">
+            <h2 className="text-[2rem] font-extrabold mb-2.5">Our Solutions</h2>
+            <p>2つのアプローチで、院進のペインを解消します。</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-[60px]">
+            <div className="bg-white p-[50px] border border-border">
+              <h3 className="text-[1.5rem] font-extrabold mb-5 flex flex-wrap items-center gap-3 text-accent">
+                研究室検索
+                <span className="rounded-full border border-slate-300 px-3 py-0.5 text-xs font-bold text-slate-500">現在メンテナンス中</span>
+              </h3>
+              <span className="font-bold font-serif text-[1.1rem] mb-5 block">「やりたい研究はあるが、<br />自分に合う研究室が見つからない」</span>
+              <p className="text-[0.95rem] text-[#555] leading-[1.8]">
+                研究室の実態は、外からはブラックボックスになりがちです。研究室検索は、テーマや条件から最適な研究室を横断的に検索できるデータベース。教授の人柄や研究環境など、リアルな情報でミスマッチを防ぎます。
+              </p>
+            </div>
+            <div className="flex flex-col bg-white p-[50px] border border-border">
+              <h3 className="text-[1.5rem] font-extrabold mb-5 block text-accent">教材ストア・合格体験記</h3>
+              <span className="font-bold font-serif text-[1.1rem] mb-5 block">「院試の情報が閉鎖的で、<br />十分な対策ができない」</span>
+              <p className="text-[0.95rem] text-[#555] leading-[1.8]">
+                大学受験と違い、院試は圧倒的に情報不足です。過去問の解答解説から合格者の体験記、研究計画書の書き方まで、合格に必要な「武器」を網羅的に提供します。
+              </p>
+              <div className="mt-auto flex flex-wrap gap-x-6 gap-y-2 pt-6">
+                <Link href="/exam-store" className="editorial-link inline-flex items-center gap-2">教材ストアを見る <span aria-hidden="true">→</span></Link>
+                <Link href="/story" className="editorial-link inline-flex items-center gap-2">合格体験記を読む <span aria-hidden="true">→</span></Link>
+              </div>
+            </div>
+          </div>
         </section>
       </div>
 
-      <section className="bg-text text-white py-[100px] px-5 md:px-10 text-center">
+      <div className="border-y border-border bg-surface">
+        <div className="site-container space-y-10 py-10 md:space-y-14 md:py-14">
+          <ArticleRail
+            title="合格体験記"
+            description="先輩たちがどんな勉強をし、志望校の院試にどう備えたのかを紹介します。"
+            href="/story"
+            articles={stories}
+          />
+          <ArticleRail
+            title="院試コラム"
+            description="勉強法、研究室選び、研究計画書の書き方など、準備に役立つ記事をまとめています。"
+            href="/column"
+            articles={columns}
+          />
+        </div>
+      </div>
+
+      <section className="py-[120px] px-5 sm:px-10 bg-[#fafafa] text-center border-t border-border" aria-labelledby="contact-heading">
         <div className="max-w-[800px] mx-auto">
-          <h2 className="text-[2.5rem] font-extrabold mb-5">お問い合わせ</h2>
-          <p className="text-[1.1rem] mb-10 opacity-80 leading-relaxed">サービスに関するご質問、研究室掲載のご依頼、提携のご相談など、<br />お気軽にお問い合わせください。</p>
-          <Link className="inline-block bg-white text-text px-[50px] py-[15px] rounded-full font-bold text-[1.1rem] transition-transform duration-200 hover:scale-105" href="/contact">Contact Us</Link>
+          <h2 id="contact-heading" className="text-[2rem] font-extrabold mb-5 font-sans">お問い合わせ</h2>
+          <p className="text-[1.1rem] text-[#666] mb-10 leading-[1.8]">
+            研究室掲載のご依頼、サービスへのご質問、<br className="hidden md:block" />
+            提携のご相談など、お気軽にお問い合わせください。
+          </p>
+          <Link
+            href="/contact"
+            className="inline-block py-4 px-10 bg-[#2d2f31] text-white rounded-full font-bold text-[1.1rem] transition-all duration-300 hover:bg-[#0044cc] hover:-translate-y-1 hover:shadow-[0_10px_20px_rgba(0,68,204,0.2)]"
+          >
+            Contact Us
+          </Link>
         </div>
       </section>
     </main>

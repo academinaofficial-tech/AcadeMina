@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import ExamStoreClient from "./ExamStoreClient";
 import type { Metadata } from "next";
+import PageIntro from "@/components/ui/PageIntro";
 
 // 💡 修正箇所：タイトルと説明文を変数にして、OGPにも使い回すようにしました！
 const pageTitle = "大学院受験の教材ストア｜過去問・解答・対策問題を探すならAcadeMina";
@@ -42,7 +43,8 @@ export default async function Page() {
   });
 
   return (
-    <main className="mt-20 md:mt-[134px] min-h-screen bg-gray-50/50">
+    <main className="mt-20 min-h-screen bg-surface">
+      <PageIntro title="教材ストア" description="大学・研究科・専攻から、院試の過去問解説や対策教材を探せます。" />
       <ExamStoreClient initialExams={exams} />
     </main>
   );

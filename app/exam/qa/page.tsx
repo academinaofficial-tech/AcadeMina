@@ -25,7 +25,7 @@ export default async function QaPage() {
     ]);
 
     return (
-        <main className="mt-20 md:mt-[134px] min-h-screen bg-gray-50">
+        <main className="mt-20 min-h-screen bg-gray-50">
             <section className="pt-16 pb-12 px-6 text-center bg-white border-b border-gray-100">
                 <p className="text-xs font-bold tracking-[0.2em] text-accent uppercase mb-3">Q&amp;A Board</p>
                 <h1 className="text-4xl font-extrabold tracking-tight mb-4">掲示板</h1>

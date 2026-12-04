@@ -123,7 +123,7 @@ export default function AdminMentorClient({
                             <button
                                 onClick={() => savePrice("CONSULTATION", consultationPrice)}
                                 disabled={savingPrice}
-                                className="px-4 py-2 bg-text text-white rounded-lg font-bold text-sm disabled:opacity-50"
+                                className="action-button px-4 py-2 font-bold text-sm"
                             >
                                 保存
                             </button>
@@ -141,7 +141,7 @@ export default function AdminMentorClient({
                             <button
                                 onClick={() => savePrice("REVIEW", reviewPrice)}
                                 disabled={savingPrice}
-                                className="px-4 py-2 bg-text text-white rounded-lg font-bold text-sm disabled:opacity-50"
+                                className="action-button px-4 py-2 font-bold text-sm"
                             >
                                 保存
                             </button>
@@ -272,7 +272,7 @@ function RequestCard({
                 <button
                     onClick={onMarkInProgress}
                     disabled={loading}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg font-bold text-sm hover:bg-blue-700 disabled:opacity-50"
+                    className="action-button px-4 py-2 font-bold text-sm"
                 >
                     {loading ? "処理中..." : "対応開始"}
                 </button>
@@ -284,7 +284,8 @@ function RequestCard({
                         <>
                             <button
                                 onClick={() => setShowNote(!showNote)}
-                                className="text-sm text-gray-500 hover:text-gray-700 underline"
+                                aria-expanded={showNote}
+                                className="action-button px-3 py-1.5 text-sm font-bold"
                             >
                                 {showNote ? "メモを閉じる" : "メモを追加"}
                             </button>
@@ -300,7 +301,7 @@ function RequestCard({
                             <button
                                 onClick={() => onComplete(adminNote)}
                                 disabled={loading}
-                                className="px-4 py-2 bg-green-600 text-white rounded-lg font-bold text-sm hover:bg-green-700 disabled:opacity-50"
+                                className="action-button px-4 py-2 font-bold text-sm"
                             >
                                 {loading ? "処理中..." : "面談完了 → 引き落とし実行"}
                             </button>
@@ -316,7 +317,7 @@ function RequestCard({
                                     const file = e.target.files?.[0];
                                     if (file) onUploadReviewed(file);
                                 }}
-                                className="block text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-green-600 file:text-white hover:file:bg-green-700 cursor-pointer disabled:opacity-50"
+                                className="action-file block text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:text-sm file:font-bold cursor-pointer disabled:opacity-50"
                             />
                             <p className="text-xs text-gray-400 mt-1">アップロードと同時に引き落としが実行されます</p>
                         </div>

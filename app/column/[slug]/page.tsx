@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getArticles } from "@/lib/cms"; // 🔥 張本さんの自作関数を読み込む！
 import ColumnDetailClient from "./ColumnDetailClient";
+import Link from "next/link";
 
 // ==========================================
 // 📦 型定義
@@ -82,12 +83,20 @@ export default async function ColumnDetailPage({ params }: { params: { slug: str
   };
 
   return (
-    <>
+    <main className="mt-20 min-h-screen">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
       />
+      <nav className="py-4 px-6 md:px-10 text-xs text-gray-400 bg-gray-50/50 border-b border-gray-100 flex items-center gap-2 overflow-x-auto whitespace-nowrap">
+        <Link href="/" className="hover:text-accent font-medium transition-colors">TOP</Link>
+        <span>&gt;</span>
+        <Link href="/column" className="hover:text-accent font-medium transition-colors">院試コラム</Link>
+        <span>&gt;</span>
+        <span className="font-semibold text-gray-600 truncate max-w-[200px]">{article.title}</span>
+      </nav>
+
       <ColumnDetailClient article={article} />
-    </>
+    </main>
   );
 }

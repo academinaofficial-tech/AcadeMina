@@ -9,6 +9,15 @@ interface ColumnClientProps {
     featuredArticle: any | null;
 }
 
+function ArticleSummary({ description, metaDescription, className }: {
+    description?: string | null;
+    metaDescription?: string | null;
+    className: string;
+}) {
+    const summary = description?.trim() || metaDescription?.trim();
+    return summary ? <p className={className}>{summary}</p> : null;
+}
+
 export default function ColumnClient({ initialArticles, featuredArticle }: ColumnClientProps) {
     const [articles, setArticles] = useState(initialArticles);
     const [selectedCategory, setSelectedCategory] = useState("all");
@@ -30,24 +39,23 @@ export default function ColumnClient({ initialArticles, featuredArticle }: Colum
     };
 
     return (
-        <div className="max-w-[1100px] mx-auto py-10 px-5">
+        <div className="site-container py-10 md:py-14">
             {featuredArticle && (
-                <div className="mb-20">
-                    <div className="flex items-center gap-3 mb-6">
-                        <span className="w-12 h-[2px] bg-black"></span>
-                        <span className="text-sm font-extrabold tracking-[0.2em] uppercase text-gray-400">What's New</span>
-                        <span className="text-xl font-extrabold ml-1">最新の記事</span>
-                    </div>
+                <div className="mb-12 md:mb-16">
+                    <h2 className="mb-5 border-b-2 border-navy pb-3 text-2xl font-extrabold">最新の記事</h2>
                     <Link href={`/column/${featuredArticle.slug || featuredArticle.id}`} className="group block no-underline text-inherit">
-                        <div className="flex flex-col md:flex-row gap-0 md:gap-10 bg-white rounded-3xl overflow-hidden border border-gray-100 shadow-sm transition-all duration-300 group-hover:shadow-xl group-hover:-translate-y-1">
+                        <div className="editorial-card grid overflow-hidden md:grid-cols-2">
                             <div
-                                className="w-full md:w-1/2 min-h-[250px] md:min-h-[400px] bg-gray-100 bg-cover bg-center shrink-0"
-                                style={{ backgroundImage: `url(${featuredArticle.eyecatch?.url || 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=800&auto=format&fit=crop'})` }}
+                                className="min-h-52 bg-surface bg-cover bg-center md:min-h-[300px]"
+                                style={{ backgroundImage: `url("${featuredArticle.eyecatch?.url || '/images/exam.png'}")` }}
                             />
-                            <div className="p-8 md:p-12 flex flex-col justify-center">
-                                <span className="inline-block bg-black text-white px-3 py-1 rounded-full text-[0.7rem] font-bold mb-4 w-fit tracking-wider">NEW</span>
-                                <h2 className="text-2xl md:text-3xl font-extrabold leading-tight mb-4 group-hover:text-accent transition-colors">{featuredArticle.title}</h2>
-                                <p className="text-gray-500 leading-relaxed mb-6 line-clamp-3">{featuredArticle.description || "院試に向けた緻密な戦略と、合格者たちのリアルな声をお届けします。"}</p>
+                            <div className="flex flex-col justify-center p-6 md:p-9">
+                                <h3 className="mb-4 text-2xl leading-tight font-extrabold group-hover:text-accent md:text-3xl">{featuredArticle.title}</h3>
+                                <ArticleSummary
+                                    description={featuredArticle.description}
+                                    metaDescription={featuredArticle.metaDescription}
+                                    className="text-gray-500 leading-relaxed mb-6 line-clamp-3"
+                                />
                                 <div className="text-sm text-gray-400 font-medium">
                                     {formatDate(featuredArticle.publishedAt)} / {featuredArticle.category?.category}
                                 </div>
@@ -57,11 +65,10 @@ export default function ColumnClient({ initialArticles, featuredArticle }: Colum
                 </div>
             )}
 
-            <div className="pt-10 border-t border-gray-100">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div className="border-t border-border pt-8">
+                <div className="mb-6 flex flex-col justify-between gap-5 md:flex-row md:items-end">
                     <div>
                         <h2 className="text-3xl font-extrabold tracking-tight mb-2 flex items-center gap-3">
-                            <span className="text-gray-300 text-lg font-bold">Archive</span>
                             {selectedCategory === "all" ? "全ての記事" : selectedCategory}
                         </h2>
                         <p className="text-gray-400 text-sm font-medium">{articles.length} 件の記事があります</p>
@@ -71,10 +78,8 @@ export default function ColumnClient({ initialArticles, featuredArticle }: Colum
                         {categories.map(cat => (
                             <button
                                 key={cat}
-                                className={`px-5 py-2 rounded-full border transition-all duration-200 text-xs font-bold ${selectedCategory === cat
-                                    ? "bg-black text-white border-black shadow-lg shadow-black/10"
-                                    : "bg-white text-gray-400 border-gray-100 hover:border-gray-300 hover:text-gray-600"
-                                    }`}
+                                aria-pressed={selectedCategory === cat}
+                                className="action-button px-5 py-2 text-xs font-bold"
                                 onClick={() => filterByCategory(cat)}
                             >
                                 {cat === "all" ? "すべて" : cat}
@@ -83,19 +88,23 @@ export default function ColumnClient({ initialArticles, featuredArticle }: Colum
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     {articles.map((a) => (
                         <Link key={a.id} href={`/column/${a.slug || a.id}`} className="group no-underline text-inherit">
-                            <div className="bg-white rounded-2xl overflow-hidden border border-gray-100 transition-all duration-300 group-hover:shadow-lg group-hover:-translate-y-1 h-full flex flex-col">
+                            <div className="editorial-card flex h-full flex-col overflow-hidden">
                                 <div
                                     className="h-48 bg-gray-100 bg-cover bg-center"
-                                    style={{ backgroundImage: `url(${a.eyecatch?.url || 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=800&auto=format&fit=crop'})` }}
+                                    style={{ backgroundImage: `url("${a.eyecatch?.url || '/images/exam.png'}")` }}
                                 />
                                 <div className="p-6 flex-1 flex flex-col">
                                     <div className="text-[10px] font-bold text-accent mb-2 uppercase tracking-widest">{a.category?.category || 'Column'}</div>
                                     <h3 className="text-lg font-bold leading-snug mb-3 group-hover:text-accent transition-colors line-clamp-2">{a.title}</h3>
-                                    <p className="text-sm text-gray-500 leading-relaxed mb-4 line-clamp-2">{a.description || "記事の要約がここに入ります。読み応えのある内容をお楽しみください。"}</p>
-                                    <div className="mt-auto text-xs text-gray-400 flex justify-between font-medium">
+                                    <ArticleSummary
+                                        description={a.description}
+                                        metaDescription={a.metaDescription}
+                                        className="text-sm text-gray-500 leading-relaxed mb-4 line-clamp-2"
+                                    />
+                                    <div className="mt-auto flex flex-wrap justify-between gap-2 border-t border-border pt-3 text-xs font-medium text-slate-600">
                                         <span>{formatDate(a.publishedAt)}</span>
                                         <span>{a.author || 'AcadeMina編集部'}</span>
                                     </div>

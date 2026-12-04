@@ -8,7 +8,7 @@ export async function POST(req: Request) {
     try {
         const { userId } = await auth();
         if (!userId) {
-            return new NextResponse("Unauthorized", { status: 401 });
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
         const { examIds, couponCode } = await req.json();
@@ -18,9 +18,25 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "商品が選択されていません" }, { status: 400 });
         }
 
-        const exams = await prisma.exam.findMany({ where: { id: { in: ids } } });
+        // 購入記録は Profile に紐づくため、プロフィール未登録のまま決済させない
+        const profile = await prisma.profile.findUnique({ where: { id: userId } });
+        if (!profile) {
+            return NextResponse.json({ error: "profile_required" }, { status: 409 });
+        }
+
+        // 購入済みの教材は二重に請求しない
+        const purchased = await prisma.purchase.findMany({
+            where: { profileId: userId, examId: { in: ids } },
+            select: { examId: true },
+        });
+        const purchasedIds = new Set(purchased.map((p) => p.examId));
+
+        const exams = (await prisma.exam.findMany({ where: { id: { in: ids } } }))
+            .filter((exam) => !purchasedIds.has(exam.id));
         if (exams.length === 0) {
-            return NextResponse.json({ error: "商品が見つかりません" }, { status: 404 });
+            return purchasedIds.size > 0
+                ? NextResponse.json({ error: "already_purchased" }, { status: 409 })
+                : NextResponse.json({ error: "商品が見つかりません" }, { status: 404 });
         }
 
         // クーポン検証（サーバー側で再検証）
@@ -66,7 +82,7 @@ export async function POST(req: Request) {
                             ? exam.image.startsWith("http")
                                 ? exam.image
                                 : `${process.env.NEXT_PUBLIC_APP_URL}${exam.image}`
-                            : `${process.env.NEXT_PUBLIC_APP_URL}/placeholder.png`,
+                            : `${process.env.NEXT_PUBLIC_APP_URL}/images/exam.png`,
                     ],
                 },
                 unit_amount: exam.price,
@@ -82,7 +98,7 @@ export async function POST(req: Request) {
             success_url: `${process.env.NEXT_PUBLIC_APP_URL}/order-complete?session_id={CHECKOUT_SESSION_ID}`,
             cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/cart`,
             metadata: {
-                cartIds: ids.join(","),
+                cartIds: exams.map((exam) => exam.id).join(","),
                 userId,
                 ...(resolvedCouponCode ? { couponCode: resolvedCouponCode } : {}),
             },
@@ -91,6 +107,6 @@ export async function POST(req: Request) {
         return NextResponse.json({ url: session.url });
     } catch (err: any) {
         console.error("Stripe Checkout Error:", err);
-        return NextResponse.json({ error: err.message }, { status: 500 });
+        return NextResponse.json({ error: "checkout_failed" }, { status: 500 });
     }
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 // 👇 波括弧付きの正しいインポート！
 import { prisma } from "@/lib/prisma";
 import DownloadPdfButton from "./DownloadPdfButton";
+import PageIntro from "@/components/ui/PageIntro";
 
 export const metadata: Metadata = {
   title: "マイページ | AcadeMina",
@@ -28,9 +29,10 @@ export default async function MyPage() {
   const user = await currentUser();
   if (!user) {
     return (
-      <main className="min-h-screen bg-gray-50 pt-[180px] pb-24 text-center">
-        <h1 className="text-2xl font-bold">ログインが必要です</h1>
-        <Link href="/account/login" className="text-accent underline">ログイン画面へ</Link>
+      <main className="mt-20 min-h-screen bg-gray-50">
+        <PageIntro title="ログインが必要です" description="マイページを表示するにはログインしてください。">
+          <Link href="/account/login" className="action-button inline-block px-6 py-3 font-bold">ログイン画面へ</Link>
+        </PageIntro>
       </main>
     );
   }
@@ -44,28 +46,6 @@ export default async function MyPage() {
   if (!profile) {
     redirect("/onboarding");
   }
-
-  // 自分が投稿した質問 & 回答した質問
-  const [myQuestions, answeredQuestions] = await Promise.all([
-    prisma.question.findMany({
-      where: { profileId: user.id },
-      include: {
-        category: true,
-        _count: { select: { answers: true } },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-    }),
-    prisma.question.findMany({
-      where: { answers: { some: { profileId: user.id } } },
-      include: {
-        category: true,
-        _count: { select: { answers: true } },
-      },
-      orderBy: { updatedAt: "desc" },
-      take: 20,
-    }),
-  ]);
 
   // ==========================================
   // 2. コンテンツの取得（Prisma ＋ microCMS）
@@ -103,14 +83,12 @@ export default async function MyPage() {
 
       if (res.ok) {
         const data = await res.json();
-        const cmsContents: MixedContent[] = data.contents.map((item: any) => {
+        const cmsContents: MixedContent[] = data.contents.filter((item: any) => item.category?.article_type !== "news").map((item: any) => {
           const articleType = item.category?.article_type || "";
           const displayCategory = item.category?.category || articleType || "コンテンツ";
 
-          let linkPath = `/column-detail?id=${item.id}`; 
-          if (articleType === "合格体験記" || articleType === "合格体験機") {
-            linkPath = `/story-detail?id=${item.id}`;
-          }
+          const section = articleType === "story" ? "story" : "column";
+          const linkPath = `/${section}/${item.slug || item.id}`;
 
           return {
             id: item.id,
@@ -139,8 +117,9 @@ export default async function MyPage() {
   const purchases = profile.purchases || [];
 
   return (
-    <main className="min-h-screen bg-gray-50 pt-[180px] pb-24">
-      <div className="max-w-[1200px] mx-auto px-5">
+    <main className="mt-20 min-h-screen bg-gray-50 pb-24">
+      <PageIntro title="マイページ" description="購入した教材やプロフィールを確認できます。" />
+      <div className="mx-auto max-w-[1200px] px-5 pt-10">
 
         {/* --- プロフィールセクション --- */}
         <section className="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 md:p-10 mb-8 flex flex-col md:flex-row items-center md:items-start gap-8 relative overflow-hidden">
@@ -150,10 +129,10 @@ export default async function MyPage() {
           </div>
           <div className="flex-1 text-center md:text-left z-10 w-full">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-              <h1 className="text-3xl md:text-4xl font-extrabold text-black tracking-tight">
+              <h2 className="text-2xl font-extrabold tracking-tight text-black md:text-3xl">
                 ようこそ、{userName} さん
-              </h1>
-              <Link href="/onboarding" className="text-sm font-bold text-gray-500 hover:text-black underline transition-colors whitespace-nowrap">
+              </h2>
+              <Link href="/onboarding?edit=1" className="text-sm font-bold text-gray-500 hover:text-black underline transition-colors whitespace-nowrap">
                 ⚙️ プロフィール編集
               </Link>
             </div>
@@ -208,70 +187,6 @@ export default async function MyPage() {
 
           {/* 右側カラム */}
           <div className="space-y-8">
-            {/* 投稿した質問 */}
-            <section className="bg-white rounded-3xl shadow-sm border border-gray-100 p-7">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-black">📝 投稿した質問</h2>
-                <Link href="/exam/qa/new" className="text-xs font-bold text-accent hover:underline">
-                  ＋ 質問する
-                </Link>
-              </div>
-              {myQuestions.length === 0 ? (
-                <div className="text-center py-4">
-                  <p className="text-sm text-gray-400 mb-3">まだ質問がありません</p>
-                  <Link href="/exam/qa/new" className="text-sm font-bold text-accent hover:underline">
-                    最初の質問を投稿する →
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {myQuestions.map((q) => (
-                    <Link key={q.id} href={`/exam/qa/${q.id}`} className="block group">
-                      <div className="border border-gray-100 rounded-xl p-4 hover:border-text/20 transition-colors">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-[10px] font-bold text-accent">{q.category.name}</span>
-                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                            q._count.answers > 0
-                              ? "bg-accent/10 text-accent"
-                              : "bg-gray-100 text-gray-400"
-                          }`}>
-                            {q._count.answers > 0 ? `回答${q._count.answers}件` : "未回答"}
-                          </span>
-                        </div>
-                        <p className="text-sm font-bold line-clamp-2 group-hover:text-text transition-colors leading-snug">
-                          {q.title}
-                        </p>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {/* 回答した質問 */}
-            <section className="bg-white rounded-3xl shadow-sm border border-gray-100 p-7">
-              <h2 className="text-xl font-black mb-6">💬 回答した質問</h2>
-              {answeredQuestions.length === 0 ? (
-                <p className="text-sm text-gray-400 text-center py-4">まだ回答した質問はありません</p>
-              ) : (
-                <div className="space-y-3">
-                  {answeredQuestions.map((q) => (
-                    <Link key={q.id} href={`/exam/qa/${q.id}`} className="block group">
-                      <div className="border border-gray-100 rounded-xl p-4 hover:border-text/20 transition-colors">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-[10px] font-bold text-accent">{q.category.name}</span>
-                          <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">{q._count.answers}件</span>
-                        </div>
-                        <p className="text-sm font-bold line-clamp-2 group-hover:text-text transition-colors leading-snug">
-                          {q.title}
-                        </p>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </section>
-
             <section className="bg-white rounded-3xl shadow-sm border border-gray-100 p-7">
               <h2 className="text-xl font-black mb-6 flex items-center gap-2">
                 ⚡️ おすすめコンテンツ

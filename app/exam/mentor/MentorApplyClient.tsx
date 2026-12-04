@@ -113,7 +113,8 @@ function CalendarPicker({
                         type="button"
                         onClick={prevMonth}
                         disabled={!canGoPrev}
-                        className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-200 disabled:opacity-30 transition-colors"
+                        aria-label="前の月"
+                        className="action-button w-8 h-8 flex items-center justify-center"
                     >
                         ‹
                     </button>
@@ -123,7 +124,8 @@ function CalendarPicker({
                     <button
                         type="button"
                         onClick={nextMonth}
-                        className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-200 transition-colors"
+                        aria-label="次の月"
+                        className="action-button w-8 h-8 flex items-center justify-center"
                     >
                         ›
                     </button>
@@ -198,15 +200,12 @@ function CalendarPicker({
                                 key={s.date}
                                 type="button"
                                 onClick={() => setActiveDate(s.date)}
-                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold transition-all border ${
-                                    activeDate === s.date
-                                        ? "bg-text text-white border-text"
-                                        : "bg-white text-gray-700 border-gray-200 hover:border-text"
-                                }`}
+                                aria-pressed={activeDate === s.date}
+                                className="action-button flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold"
                             >
                                 {formatDateJp(s.date)}
                                 {s.slots.length > 0 && (
-                                    <span className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${activeDate === s.date ? "bg-white/20" : "bg-accent/10 text-accent"}`}>
+                                    <span className="text-xs px-1.5 py-0.5 rounded-full border border-current font-bold">
                                         {s.slots.length}
                                     </span>
                                 )}
@@ -233,17 +232,14 @@ function CalendarPicker({
                             </p>
                             <div className="grid grid-cols-3 gap-2">
                                 {TIME_SLOTS.map((time) => {
-                                    const chosen = activeSlotData?.slots.includes(time);
+                                    const chosen = activeSlotData?.slots.includes(time) ?? false;
                                     return (
                                         <button
                                             key={time}
                                             type="button"
                                             onClick={() => toggleTimeSlot(time)}
-                                            className={`text-xs px-2 py-2 rounded-lg border font-medium transition-all text-center ${
-                                                chosen
-                                                    ? "bg-text text-white border-text"
-                                                    : "bg-gray-50 text-gray-600 border-gray-200 hover:border-text hover:bg-white"
-                                            }`}
+                                            aria-pressed={chosen}
+                                            className="action-button text-xs px-2 py-2 font-medium text-center"
                                         >
                                             {time}
                                         </button>
@@ -399,7 +395,7 @@ function ApplyForm({
                         type="file"
                         accept=".pdf,.doc,.docx"
                         onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                        className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-text file:text-white hover:file:bg-accent cursor-pointer"
+                        className="action-file block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:text-sm file:font-bold cursor-pointer"
                     />
                     <p className="text-xs text-gray-400 mt-2">PDF・Word形式に対応しています</p>
                     {file && <p className="text-sm text-green-600 mt-1">✓ {file.name}</p>}
@@ -433,12 +429,12 @@ function ApplyForm({
             <button
                 type="submit"
                 disabled={loading || !stripe}
-                className="w-full py-4 bg-text text-white rounded-full font-bold text-lg hover:bg-accent transition-colors disabled:opacity-50"
+                className="action-button w-full py-4 font-bold text-lg"
             >
                 {loading ? "送信中..." : `申し込む（¥${price.toLocaleString()}）`}
             </button>
 
-            <button type="button" onClick={onBack} className="w-full text-sm text-gray-400 hover:text-gray-600">
+            <button type="button" onClick={onBack} className="action-button w-full py-2 text-sm font-bold">
                 ← サービス選択に戻る
             </button>
         </form>
@@ -502,12 +498,12 @@ export default function MentorApplyClient({
                                 <button
                                     key={plan.duration}
                                     onClick={() => selectConsultation(plan.price)}
-                                    className="w-full flex items-center justify-between border-2 border-transparent hover:border-accent rounded-xl px-5 py-3 bg-gray-50 hover:bg-white transition-all group"
+                                    className="action-button w-full flex items-center justify-between px-5 py-3"
                                 >
                                     <span className="font-bold text-sm">{plan.label}</span>
                                     <span className="flex items-center gap-2">
                                         <span className="text-xl font-extrabold">¥{plan.price.toLocaleString()}</span>
-                                        <span className="text-xs text-accent font-bold group-hover:translate-x-1 transition-transform">→</span>
+                                        <span className="text-xs font-bold">→</span>
                                     </span>
                                 </button>
                             ))}
@@ -518,14 +514,14 @@ export default function MentorApplyClient({
                     {/* 添削カード */}
                     <button
                         onClick={selectReview}
-                        className="text-left bg-white border-2 border-transparent hover:border-accent rounded-2xl p-8 shadow-sm hover:shadow-lg transition-all group flex flex-col"
+                        className="action-button action-card text-left p-8 flex flex-col"
                     >
                         <div className="text-3xl mb-4">📝</div>
-                        <div className="text-xs font-bold text-accent uppercase tracking-widest mb-2">
+                        <div className="text-xs font-bold uppercase tracking-widest mb-2">
                             Review
                         </div>
                         <h2 className="text-xl font-extrabold mb-3">研究計画書添削</h2>
-                        <p className="text-sm text-gray-500 leading-relaxed mb-6">
+                        <p className="text-sm leading-relaxed mb-6">
                             研究計画書をご提出いただき、3日以内に添削してお返しします。
                             志望大学院に合わせた的確なフィードバックをお届けします。
                         </p>
@@ -533,11 +529,11 @@ export default function MentorApplyClient({
                             <span className="text-2xl font-extrabold">
                                 ¥{reviewPrice.toLocaleString()}
                             </span>
-                            <span className="text-sm text-accent font-bold group-hover:translate-x-1 transition-transform">
+                            <span className="text-sm font-bold">
                                 申し込む →
                             </span>
                         </div>
-                        <p className="text-xs text-gray-400 mt-2">添削書類の提出後にお支払い</p>
+                        <p className="text-xs mt-2">添削書類の提出後にお支払い</p>
                     </button>
                 </div>
             )}

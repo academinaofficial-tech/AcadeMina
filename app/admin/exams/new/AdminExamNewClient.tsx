@@ -231,7 +231,7 @@ export default function AdminExamNewClient({ hierarchy }: AdminExamNewClientProp
               <button
                 type="button"
                 onClick={() => setIsTitleEdited(false)}
-                className="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-bold transition-colors"
+                className="action-button px-4 py-2 text-sm font-bold"
                 title="自動生成に戻す"
               >
                 自動入力に戻す
@@ -260,7 +260,7 @@ export default function AdminExamNewClient({ hierarchy }: AdminExamNewClientProp
           <input
             type="file"
             accept="application/pdf"
-            className="w-full p-2 border rounded-lg bg-white"
+            className="action-file w-full p-2 border rounded-lg bg-white file:mr-3 file:px-4 file:py-2"
             onChange={(e) => setPdfFile(e.target.files?.[0] || null)}
           />
           <p className="text-xs text-gray-500 mt-1">※後からでも追加可能です</p>
@@ -291,7 +291,7 @@ export default function AdminExamNewClient({ hierarchy }: AdminExamNewClientProp
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-4 bg-accent text-white font-bold text-lg rounded-full hover:brightness-110 disabled:opacity-50 transition-all shadow-lg flex flex-col items-center justify-center"
+          className="action-button w-full py-4 font-bold text-lg flex flex-col items-center justify-center"
         >
           <span>{loading ? "処理中..." : "この内容で教材を登録する"}</span>
           {uploadProgress && <span className="text-sm font-normal opacity-80 mt-1">{uploadProgress}</span>}

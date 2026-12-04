@@ -8,8 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         '/account/',
         '/api/',
-        '/cart/',
-        '/checkout/',
+        '/cart',
         '/mypage/',
         '/onboarding/',
         '/order-complete/',

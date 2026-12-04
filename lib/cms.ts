@@ -45,31 +45,47 @@ function _getMockData(options: any = {}) {
     return { contents: data.slice(offset, offset + limit), totalCount: data.length };
 }
 
-export async function getArticles(options: any = {}) {
-    const { limit = 10, offset = 0, filters = '', orders = '-publishedAt' } = options;
+type ListOptions = { limit?: number; offset?: number; filters?: string; orders?: string };
+type CmsList<T> = { contents: T[]; totalCount: number };
 
-    let queryFilters = filters;
+export type NewsArticle = {
+    id: string;
+    title: string;
+    publishedAt: string;
+    updatedAt?: string;
+    metaDescription?: string | null;
+    slug?: string | null;
+    content?: string | null;
+    eyecatch?: { url: string; width?: number; height?: number } | null;
+};
 
+async function fetchContentList<T>(endpoint: string, { limit = 10, offset = 0, filters, orders = '-publishedAt' }: ListOptions): Promise<CmsList<T>> {
     const params = new URLSearchParams({
         limit: limit.toString(),
         offset: offset.toString(),
         orders,
     });
-    if (queryFilters) params.set('filters', queryFilters);
+    if (filters) params.set('filters', filters);
 
-    const url = `${CMS_CONFIG.BASE_URL}/${CMS_CONFIG.ENDPOINT}?${params}`;
+    const res = await fetch(`${CMS_CONFIG.BASE_URL}/${endpoint}?${params}`, {
+        headers: { 'X-MICROCMS-API-KEY': CMS_CONFIG.API_KEY },
+        next: { revalidate: 60 },
+    });
+    if (!res.ok) throw new Error(`CMS ${endpoint} API Error: ${res.status}`);
+    return res.json();
+}
 
+async function getContentList<T>(endpoint: string, options: ListOptions): Promise<CmsList<T>> {
     try {
-        const res = await fetch(url, {
-            headers: { 'X-MICROCMS-API-KEY': CMS_CONFIG.API_KEY },
-            next: { revalidate: 60 }
-        });
-        if (!res.ok) throw new Error(`CMS API Error: ${res.status}`);
-        return await res.json();
+        return await fetchContentList<T>(endpoint, options);
     } catch (e: any) {
         console.error('CMS fetch failed:', e.message);
         return { contents: [], totalCount: 0 };
     }
+}
+
+export function getArticles(options: ListOptions = {}) {
+    return getContentList<any>(CMS_CONFIG.ENDPOINT, options);
 }
 
 export async function getFeaturedColumns(limit = 3) {
@@ -79,11 +95,34 @@ export async function getFeaturedColumns(limit = 3) {
     });
 }
 
-export async function getLatestNews(limit = 5) {
-    return getArticles({
-        limit,
-        orders: '-publishedAt'
+export function getNews(options: Pick<ListOptions, 'limit' | 'offset'> = {}) {
+    return getContentList<NewsArticle>('news', options);
+}
+
+export async function getNewsBySlug(slug: string): Promise<NewsArticle | null> {
+    // 日本語などを含むURLは、ルートからエンコード済みの値が渡る場合がある。
+    let decoded = slug;
+    try {
+        decoded = decodeURIComponent(slug);
+    } catch (error) {
+        if (!(error instanceof URIError)) throw error;
+    }
+
+    for (const candidate of new Set([slug, decoded])) {
+        const { contents } = await fetchContentList<NewsArticle>('news', {
+            filters: `slug[equals]${candidate}`,
+            limit: 1,
+        });
+        if (contents[0]) return contents[0];
+    }
+
+    const res = await fetch(`${CMS_CONFIG.BASE_URL}/news/${encodeURIComponent(decoded)}`, {
+        headers: { 'X-MICROCMS-API-KEY': CMS_CONFIG.API_KEY },
+        next: { revalidate: 60 },
     });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`CMS news API Error: ${res.status}`);
+    return res.json();
 }
 
 export function formatDate(dateStr: string) {

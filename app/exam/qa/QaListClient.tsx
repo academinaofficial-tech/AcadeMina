@@ -37,7 +37,7 @@ export default function QaListClient({
             <div className="flex justify-end mb-8">
                 <Link
                     href={currentUserId ? "/exam/qa/new" : "/account/login?redirect_url=/exam/qa/new"}
-                    className="inline-flex items-center gap-2 bg-text text-white px-6 py-3 rounded-full font-bold text-sm hover:opacity-80 transition-opacity"
+                    className="action-button inline-flex items-center gap-2 px-6 py-3 font-bold text-sm"
                 >
                     <span className="text-lg leading-none">+</span> 質問を投稿する
                 </Link>
@@ -47,11 +47,8 @@ export default function QaListClient({
             <div className="flex flex-wrap gap-2 mb-8">
                 <button
                     onClick={() => setSelectedCategory("ALL")}
-                    className={`px-4 py-2 rounded-full text-sm font-bold border transition-colors ${
-                        selectedCategory === "ALL"
-                            ? "bg-text text-white border-text"
-                            : "bg-white text-gray-600 border-gray-200 hover:border-text hover:text-text"
-                    }`}
+                    aria-pressed={selectedCategory === "ALL"}
+                    className="action-button px-4 py-2 text-sm font-bold"
                 >
                     すべて
                 </button>
@@ -59,11 +56,8 @@ export default function QaListClient({
                     <button
                         key={cat.id}
                         onClick={() => setSelectedCategory(cat.id)}
-                        className={`px-4 py-2 rounded-full text-sm font-bold border transition-colors ${
-                            selectedCategory === cat.id
-                                ? "bg-text text-white border-text"
-                                : "bg-white text-gray-600 border-gray-200 hover:border-text hover:text-text"
-                        }`}
+                        aria-pressed={selectedCategory === cat.id}
+                        className="action-button px-4 py-2 text-sm font-bold"
                     >
                         {cat.name}
                     </button>

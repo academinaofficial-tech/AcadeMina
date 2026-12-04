@@ -106,14 +106,14 @@ export default function QaNewClient({ categories }: { categories: Category[] }) 
                 <button
                     type="button"
                     onClick={() => router.back()}
-                    className="px-6 py-3 rounded-full border border-gray-200 text-sm font-bold text-gray-600 hover:bg-gray-50 transition-colors"
+                    className="action-button px-6 py-3 text-sm font-bold"
                 >
                     キャンセル
                 </button>
                 <button
                     type="submit"
                     disabled={loading}
-                    className="px-8 py-3 bg-text text-white rounded-full font-bold text-sm hover:opacity-80 transition-opacity disabled:opacity-50"
+                    className="action-button px-8 py-3 font-bold text-sm"
                 >
                     {loading ? "投稿中..." : "投稿する"}
                 </button>

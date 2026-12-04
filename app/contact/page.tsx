@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import PageIntro from "@/components/ui/PageIntro";
 
 export default function Page() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -46,15 +47,11 @@ export default function Page() {
   };
 
   return (
-    <main className="mt-20 md:mt-[134px] bg-[#fdfdfd] pb-20">
-      {/* ヘッダーセクション：Aboutページ同様、text-centerを徹底 */}
-      <div className="py-20 px-5 text-center bg-white border-b border-border">
-        <h1 className="text-[2.5rem] font-extrabold mb-[15px] tracking-wider">Contact Us</h1>
-        <p className="text-[1rem] text-[#666] max-w-[600px] mx-auto text-center leading-[1.8]">
+    <main className="mt-20 bg-[#fdfdfd] pb-20">
+      <PageIntro title="Contact Us" description={<>
           サービスに関するご質問、希望コンテンツの掲載依頼、<br />
           大学・企業様からの提携に関するお問い合わせはこちらから承ります。
-        </p>
-      </div>
+      </>} />
 
       {/* フォームコンテナ：中央揃えを確実にするためのflex */}
       <div className="flex justify-center w-full">
@@ -135,7 +132,7 @@ export default function Page() {
             {/* 送信ボタン：ホバーアニメーション付き */}
             <button 
               disabled={isSubmitting}
-              className="w-full p-[20px] bg-[#2d2f31] text-white rounded-full text-[1.1rem] font-bold transition-all duration-300 hover:bg-[#0044cc] hover:-translate-y-[2px] hover:shadow-[0_10px_20px_rgba(0,68,204,0.2)] disabled:bg-[#ccc] disabled:cursor-not-allowed disabled:transform-none" 
+              className="action-button w-full p-[20px] text-[1.1rem] font-bold"
               type="submit"
             >
               {isSubmitting ? "送信中..." : "送信する"}

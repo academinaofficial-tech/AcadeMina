@@ -79,7 +79,7 @@ export default function AdminQaClient({ categories: initial }: { categories: Cat
                     <button
                         type="submit"
                         disabled={adding || !newName.trim()}
-                        className="px-6 py-3 bg-text text-white rounded-xl font-bold text-sm hover:opacity-80 transition-opacity disabled:opacity-50 whitespace-nowrap"
+                        className="action-button px-6 py-3 font-bold text-sm whitespace-nowrap"
                     >
                         {adding ? "追加中..." : "追加"}
                     </button>
@@ -110,7 +110,7 @@ export default function AdminQaClient({ categories: initial }: { categories: Cat
                                 <button
                                     onClick={() => deleteCategory(cat.id)}
                                     disabled={deletingId === cat.id}
-                                    className="text-xs text-gray-400 hover:text-red-500 transition-colors disabled:opacity-50"
+                                    className="action-button px-3 py-1 text-xs font-bold"
                                 >
                                     削除
                                 </button>
