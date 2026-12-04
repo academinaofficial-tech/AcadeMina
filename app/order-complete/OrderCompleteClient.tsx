@@ -7,6 +7,7 @@ import Button from "@/components/ui/Button";
 import PageIntro from "@/components/ui/PageIntro";
 import { useSearchParams } from "next/navigation";
 import DownloadPdfButton from "@/app/mypage/DownloadPdfButton";
+import { useCartStore } from "@/lib/cartStore";
 
 interface OrderCompleteClientProps {
     allExams: Exam[];
@@ -18,6 +19,7 @@ export default function OrderCompleteClient({ allExams }: OrderCompleteClientPro
     const [verifying, setVerifying] = useState(false);
 
     const searchParams = useSearchParams();
+    const clearCart = useCartStore((s) => s.clearCart);
 
     useEffect(() => {
         setMounted(true);
@@ -35,6 +37,8 @@ export default function OrderCompleteClient({ allExams }: OrderCompleteClientPro
                 });
                 const data = await res.json();
                 if (data.examIds) {
+                    // 決済が確認できたのでカートを空にする
+                    clearCart();
                     setOrder({ orderId: sessionId.slice(-8).toUpperCase(), items: data.examIds });
                 }
             } catch (error) {

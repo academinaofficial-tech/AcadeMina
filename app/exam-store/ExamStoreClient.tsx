@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { Prisma } from "@prisma/client";
+import { useCartStore } from "@/lib/cartStore";
 
 type ExamWithRelations = Prisma.ExamGetPayload<{
   include: {
@@ -72,6 +73,7 @@ const matchesTerm = (text: string, term: string) =>
 export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) {
   // 価格の上限の初期値は、最も高い教材が必ず含まれる値にする
   const maxPrice = Math.max(100000, ...initialExams.map((exam) => exam.price));
+  const { addItem, isInCart } = useCartStore();
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [suggestions, setSuggestions] = useState<{ tag: string; cat: string }[]>([]);
@@ -370,24 +372,28 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {filteredExams.map((exam) => {
               const school = getSchoolData(exam);
+              const inCart = isInCart(exam.id);
 
               return (
-                <Link
-                  href={`/exam/product/${exam.id}`}
+                <div
                   key={exam.id}
-                  className="editorial-card action-link group flex h-full flex-col overflow-hidden"
+                  className="editorial-card group flex h-full flex-col overflow-hidden"
                 >
-                  <div
-                    className="h-40 shrink-0 bg-surface bg-cover bg-center"
-                    style={{ backgroundImage: `url("${exam.image || "/images/exam.png"}")` }}
-                  />
+                  <Link href={`/exam/product/${exam.id}`} className="block" tabIndex={-1} aria-hidden="true">
+                    <div
+                      className="h-40 shrink-0 bg-surface bg-cover bg-center"
+                      style={{ backgroundImage: `url("${exam.image || "/images/exam.png"}")` }}
+                    />
+                  </Link>
 
                   <div className="flex flex-1 flex-col p-5">
                     <div className="text-xs font-bold text-accent uppercase mb-2">
                       {exam.category}
                     </div>
 
-                    <h3 className="mb-3 font-bold leading-relaxed break-words group-hover:text-accent">{exam.title}</h3>
+                    <h3 className="mb-3 font-bold leading-relaxed break-words">
+                      <Link href={`/exam/product/${exam.id}`} className="hover:text-accent">{exam.title}</Link>
+                    </h3>
 
                     {(school.university || school.faculty || school.department) && (
                       <div className="flex flex-wrap gap-2 mb-4">
@@ -409,16 +415,26 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
                       </div>
                     )}
 
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                      <span className="text-xl font-extrabold group-hover:text-accent transition-colors">
+                    <div className="mt-auto border-t border-border pt-4">
+                      <span className="mb-3 block text-xl font-extrabold">
                         ¥{exam.price.toLocaleString()}
                       </span>
-                      <span className="action-button block px-3 py-2 text-center text-xs font-bold">
-                        詳細を見る
-                      </span>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => addItem({ examId: exam.id, title: exam.title, price: exam.price, image: exam.image })}
+                          aria-pressed={inCart}
+                          className="action-button flex-1 px-3 py-2 text-xs font-bold"
+                        >
+                          {inCart ? "✓ 追加済み" : "+ カートに追加"}
+                        </button>
+                        <Link href={`/exam/product/${exam.id}`} className="action-button flex-1 px-3 py-2 text-center text-xs font-bold">
+                          詳細を見る
+                        </Link>
+                      </div>
                     </div>
                   </div>
-                </Link>
+                </div>
               );
             })}
           </div>

@@ -6,10 +6,14 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
 import { MAIN_NAV_ITEMS } from "@/lib/navigation";
+import { useCartStore } from "@/lib/cartStore";
 
 export default function Header() {
     const pathname = usePathname() || "";
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const cartCount = useCartStore((s) => s.items.length);
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => setMounted(true), []);
 
     useEffect(() => {
         if (isMenuOpen) {
@@ -49,6 +53,16 @@ export default function Header() {
                 </nav>
 
                 <div className="flex shrink-0 items-center">
+                    <Link href="/cart" aria-label={mounted && cartCount > 0 ? `カート（${cartCount}点）` : "カート"} className="relative mr-1 flex size-11 items-center justify-center rounded-md text-text hover:text-accent focus-visible:outline-2 focus-visible:outline-accent md:mr-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        {mounted && cartCount > 0 && (
+                            <span aria-hidden="true" className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-accent text-[10px] leading-none font-black text-white">
+                                {cartCount > 9 ? "9+" : cartCount}
+                            </span>
+                        )}
+                    </Link>
                     <div className="hidden items-center gap-3 whitespace-nowrap md:flex lg:gap-6">
                         <SignedOut>
                             <Link href="/account/login" className="action-button px-4 py-2 text-[0.85rem] font-bold">ログイン</Link>

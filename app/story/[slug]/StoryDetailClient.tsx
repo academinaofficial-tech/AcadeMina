@@ -33,7 +33,7 @@ export default function StoryDetailClient({ article }: StoryDetailClientProps) {
             <header className="mb-12">
                 <PageHeading
                     title={article.title}
-                    description={article.description?.trim() || article.metaDescription?.trim()}
+                    description={article.description?.trim() || article.meta_description?.trim() || article.metaDescription?.trim()}
                     centered
                     className="mb-8"
                 />

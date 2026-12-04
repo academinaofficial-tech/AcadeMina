@@ -48,9 +48,8 @@ const nextConfig = {
       // 研究室検索はメンテナンス中（/lab でメンテナンス表示。詳細ページも一覧へ）
       { source: '/lab/:path+', destination: '/lab', permanent: false },
 
-      // 廃止したカート・レジ（教材は商品ページから1点ずつ購入）
-      { source: '/cart', destination: '/exam-store', permanent: false },
-      { source: '/checkout', destination: '/exam-store', permanent: false },
+      // 旧レジページはカートへ（決済はカートから Stripe へ直接進む）
+      { source: '/checkout', destination: '/cart', permanent: false },
 
       // 非公開の機能への旧URL
       { source: '/news/:path+', destination: '/news', permanent: false },

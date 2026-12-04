@@ -14,6 +14,7 @@ interface ColumnArticle {
     content: string;
     description?: string;
     metaDescription?: string;
+    meta_description?: string;
     publishedAt: string;
     eyecatch?: { url: string; width: number; height: number };
     category?: { category: string; article_type: string };
@@ -41,7 +42,7 @@ export default function ColumnDetailClient({ article }: ColumnDetailClientProps)
             <header className="mb-12">
                 <PageHeading
                     title={article.title}
-                    description={article.description?.trim() || article.metaDescription?.trim()}
+                    description={article.description?.trim() || article.meta_description?.trim() || article.metaDescription?.trim()}
                     centered
                     className="mb-8"
                 />

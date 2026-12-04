@@ -2,11 +2,11 @@
 
 import { Exam } from "@prisma/client";
 import Link from "next/link";
-import PageIntro from "@/components/ui/PageIntro";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
 import DownloadPdfButton from "@/app/mypage/DownloadPdfButton";
+import { useCartStore } from "@/lib/cartStore";
+import { useAuth } from "@clerk/nextjs";
 
 interface ProductDetailClientProps {
     exam: Exam;
@@ -15,14 +15,27 @@ interface ProductDetailClientProps {
 }
 
 export default function ProductDetailClient({ exam, hasPurchased = false, isAdmin = false }: ProductDetailClientProps) {
-    const [loading, setLoading] = useState(false);
+    const [buyNowLoading, setBuyNowLoading] = useState(false);
     const router = useRouter();
     const { isLoaded, isSignedIn } = useAuth();
+    const { addItem, isInCart } = useCartStore();
+    const inCart = isInCart(exam.id);
 
-    const loginUrl = `/account/login?redirect_url=${encodeURIComponent(`/exam/product/${exam.id}`)}`;
+    const handleAddToCart = () => {
+        addItem({
+            examId: exam.id,
+            title: exam.title,
+            price: exam.price,
+            image: exam.image,
+        });
+        router.push("/cart");
+    };
 
-    const buyNow = async () => {
-        if (loading || !isLoaded) return;
+    const productPath = `/exam/product/${exam.id}`;
+    const loginUrl = `/account/login?redirect_url=${encodeURIComponent(productPath)}`;
+
+    const handleBuyNow = async () => {
+        if (buyNowLoading || !isLoaded) return;
 
         // 未ログインなら API を呼ばずにログインへ（戻り先はこの商品ページ）
         if (!isSignedIn) {
@@ -30,35 +43,33 @@ export default function ProductDetailClient({ exam, hasPurchased = false, isAdmi
             return;
         }
 
-        setLoading(true);
+        setBuyNowLoading(true);
         try {
-            const response = await fetch("/api/checkout", {
+            const res = await fetch("/api/checkout", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ examId: exam.id }),
+                body: JSON.stringify({ examIds: [exam.id] }),
             });
-            const data = await response.json().catch(() => null);
-
+            const data = await res.json().catch(() => null);
             if (data?.url) {
                 window.location.href = data.url;
                 return;
             }
-            if (response.status === 401) {
+            if (res.status === 401) {
                 router.push(loginUrl);
             } else if (data?.error === "profile_required") {
                 // 購入前にプロフィール登録を済ませ、終わったらこの商品ページへ戻す
-                router.push(`/onboarding?redirect=${encodeURIComponent(`/exam/product/${exam.id}`)}`);
+                router.push(`/onboarding?redirect=${encodeURIComponent(productPath)}`);
             } else if (data?.error === "already_purchased") {
-                alert("この教材は購入済みです。ページを更新すると、ダウンロードボタンが表示されます。");
+                alert("この教材は購入済みです。");
                 router.refresh();
             } else {
                 alert("エラーが発生しました。時間を置いて再度お試しください。");
             }
-        } catch (error) {
-            console.error("Checkout error:", error);
+        } catch {
             alert("通信エラーが発生しました。");
         }
-        setLoading(false);
+        setBuyNowLoading(false);
     };
 
     return (
@@ -76,7 +87,7 @@ export default function ProductDetailClient({ exam, hasPurchased = false, isAdmi
                     {isAdmin && (
                         <Link
                             href={`/admin/exams/${exam.id}/edit`}
-                            className="action-button text-xs font-bold px-3 py-1.5"
+                            className="text-xs font-bold px-3 py-1.5 border border-gray-300 rounded-full hover:border-accent hover:text-accent transition-colors"
                         >
                             編集
                         </Link>
@@ -84,13 +95,20 @@ export default function ProductDetailClient({ exam, hasPurchased = false, isAdmi
                 </div>
             </div>
 
-            <PageIntro title={exam.title} description={exam.category} />
-
             <div className="max-w-[1100px] mx-auto py-12 px-5 flex flex-col md:flex-row gap-12 items-start">
                 {/* Main Content */}
-                <div className="w-full min-w-0 flex-1">
+                <div className="flex-1">
                     <div className="w-full aspect-video rounded-3xl overflow-hidden bg-gray-100 mb-10 shadow-sm">
                         <img src={exam.image || "/images/exam.png"} alt={exam.title} className="w-full h-full object-cover" />
+                    </div>
+
+                    <div className="mb-10">
+                        <div className="text-sm font-bold text-accent uppercase tracking-widest mb-3">
+                            {exam.category}
+                        </div>
+                        <h1 className="text-3xl md:text-4xl font-extrabold leading-tight mb-6">
+                            {exam.title}
+                        </h1>
                     </div>
 
                     <div className="space-y-12">
@@ -137,19 +155,24 @@ export default function ProductDetailClient({ exam, hasPurchased = false, isAdmi
                                 <DownloadPdfButton examId={exam.id} hasPdfKey={!!(exam as any).pdfKey} />
                             </div>
                         ) : (
-                            <button
-                                onClick={buyNow}
-                                disabled={loading}
-                                className="action-button w-full py-5 font-bold text-lg"
-                            >
-                                {loading ? "処理中..." : "今すぐ購入"}
-                            </button>
-                        )}
-
-                        {!hasPurchased && (
-                            <p className="text-center text-xs text-gray-400 mt-4">
-                                ログインしていない場合はログイン画面へ移動します
-                            </p>
+                            <div className="space-y-3">
+                                <button
+                                    onClick={handleBuyNow}
+                                    disabled={buyNowLoading}
+                                    className="w-full py-4 bg-accent text-white rounded-full font-bold text-lg shadow-lg shadow-accent/20 transition-all hover:scale-[1.02] hover:brightness-110 active:scale-95 disabled:opacity-60"
+                                >
+                                    {buyNowLoading ? "処理中..." : "レジに進む"}
+                                </button>
+                                <button
+                                    onClick={handleAddToCart}
+                                    className="w-full py-4 bg-white text-text border-2 border-gray-200 rounded-full font-bold text-lg transition-all hover:border-accent hover:text-accent active:scale-95"
+                                >
+                                    {inCart ? "カートを見る →" : "カートに追加"}
+                                </button>
+                                <p className="text-center text-xs text-gray-400">
+                                    カートでクーポンを適用できます
+                                </p>
+                            </div>
                         )}
                     </div>
 
