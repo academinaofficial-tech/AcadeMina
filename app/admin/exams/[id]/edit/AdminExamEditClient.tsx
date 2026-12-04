@@ -227,7 +227,7 @@ export default function AdminExamEditClient({
                     <input
                         type="file"
                         accept="application/pdf"
-                        className="w-full p-2 border rounded-lg bg-white"
+                        className="action-file w-full p-2 border rounded-lg bg-white file:mr-3 file:px-4 file:py-2"
                         onChange={(e) => setPdfFile(e.target.files?.[0] || null)}
                     />
                     {exam.pdfKey && (
@@ -263,7 +263,7 @@ export default function AdminExamEditClient({
                 <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-4 bg-accent text-white font-bold text-lg rounded-full hover:brightness-110 disabled:opacity-50 transition-all shadow-lg flex flex-col items-center justify-center"
+                    className="action-button w-full py-4 font-bold text-lg flex flex-col items-center justify-center"
                 >
                     <span>{loading ? "処理中..." : "変更を保存する"}</span>
                     {uploadProgress && <span className="text-sm font-normal opacity-80 mt-1">{uploadProgress}</span>}

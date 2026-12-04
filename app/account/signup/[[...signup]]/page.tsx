@@ -1,48 +1,23 @@
 import { SignUp } from "@clerk/nextjs";
 import Link from "next/link";
+import AuthLayout, { authAppearance } from "@/components/auth/AuthLayout";
+import { safeRedirectPath } from "@/lib/safeRedirect";
 
-export default function SignupPage() {
+export default function SignupPage({ searchParams }: { searchParams: { redirect_url?: string } }) {
+    // 登録後はプロフィール入力（オンボーディング）を経て、元のページ（?redirect_url=）へ戻す
+    const redirectUrl = safeRedirectPath(searchParams.redirect_url);
+    const onboardingUrl = redirectUrl ? `/onboarding?redirect=${encodeURIComponent(redirectUrl)}` : "/onboarding";
+    const loginHref = redirectUrl ? `/account/login?redirect_url=${encodeURIComponent(redirectUrl)}` : "/account/login";
+
     return (
-        <main className="min-h-screen pt-[180px] pb-[100px] bg-white">
-            <div className="max-w-[800px] mx-auto px-5">
-                {/* Custom Title Section */}
-                <div className="text-center mb-12">
-                    <h1 className="text-[2rem] font-black text-black inline-block relative pb-3 border-b-4 border-black">
-                        新規会員登録
-                    </h1>
-                </div>
-
-                {/* Clerk SignUp Component */}
-                <div className="flex justify-center w-full">
-                    <SignUp
-                        routing="path"
-                        path="/account/signup"
-                        signInUrl="/account/login"
-                        // 💡 サインアップ成功後にプロフィール入力画面（オンボーディング）へ飛ばす
-                        forceRedirectUrl="/onboarding"
-                        appearance={{
-                            elements: {
-                                rootBox: "w-full flex justify-center",
-                                cardBox: "w-full",
-                                card: "w-full bg-transparent shadow-none",
-                            }
-                        }}
-                    />
-                </div>
-
-                {/* Additional Japanese-specific info */}
-                <div className="mt-16 text-center text-[0.85rem] text-gray-500 leading-relaxed max-w-[600px] mx-auto">
-                    <p className="mb-6">
-                        登録することで
-                        <Link href="/legal/terms" className="text-text font-bold hover:underline mx-1">利用規約</Link>、
-                        <Link href="/legal/privacy" className="text-text font-bold hover:underline mx-1">個人情報の取り扱い</Link>
-                        に同意したものとみなされます。
-                    </p>
-                    <div className="flex justify-center gap-6 opacity-30">
-                        <img src="/images/icon.png" alt="AcadeMina" className="h-8 grayscale" />
-                    </div>
-                </div>
-            </div>
-        </main>
+        <AuthLayout
+            title="新規会員登録"
+            switchLabel="すでに会員の方"
+            switchHref={loginHref}
+            switchText="ログイン"
+            note={<>登録することで<Link href="/legal" className="mx-0.5 font-bold text-text hover:underline">利用規約・プライバシーポリシー</Link>に同意したものとみなされます。</>}
+        >
+            <SignUp routing="path" path="/account/signup" signInUrl={loginHref} forceRedirectUrl={onboardingUrl} appearance={authAppearance} />
+        </AuthLayout>
     );
 }

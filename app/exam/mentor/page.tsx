@@ -12,7 +12,7 @@ export default async function MentorPage() {
     const reviewPrice = prices.find((p) => p.type === "REVIEW")?.price ?? 2980;
 
     return (
-        <main className="mt-20 md:mt-[134px] min-h-screen bg-gray-50">
+        <main className="mt-20 min-h-screen bg-gray-50">
             <MentorApplyClient reviewPrice={reviewPrice} />
         </main>
     );

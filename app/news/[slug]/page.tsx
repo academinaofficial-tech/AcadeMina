@@ -1,12 +1,12 @@
-import { getArticleBySlug } from "@/lib/cms";
+import { getNewsBySlug } from "@/lib/cms";
 import NewsDetailClient from "./NewsDetailClient";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-    const article = await getArticleBySlug(params.slug);
+    const article = await getNewsBySlug(params.slug);
     const title = article?.title || "お知らせ";
-    const description = article?.metaDescription || article?.description || undefined;
+    const description = article?.metaDescription?.trim();
     const ogImage = article?.eyecatch?.url;
 
     return {
@@ -20,13 +20,14 @@ export async function generateMetadata({ params }: { params: { slug: string } })
         twitter: {
             card: "summary_large_image",
             title: `${title} | AcadeMina`,
+            ...(description ? { description } : {}),
             ...(ogImage ? { images: [ogImage] } : {}),
         },
     };
 }
 
 export default async function NewsDetailPage({ params }: { params: { slug: string } }) {
-    const article = await getArticleBySlug(params.slug);
+    const article = await getNewsBySlug(params.slug);
 
     if (!article) {
         notFound();
@@ -50,7 +51,7 @@ export default async function NewsDetailPage({ params }: { params: { slug: strin
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema).replace(/</g, "\\u003c") }}
             />
             <NewsDetailClient article={article} />
         </>

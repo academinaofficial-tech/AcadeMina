@@ -4,6 +4,7 @@ import { useUser } from "@clerk/nextjs";
 import { formatDate } from "@/lib/cms";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
+import { PageHeading } from "@/components/ui/PageIntro";
 
 interface StoryDetailClientProps {
     article: any;
@@ -15,41 +16,31 @@ export default function StoryDetailClient({ article }: StoryDetailClientProps) {
     if (!article) return <div className="text-center py-20">体験記が見つかりませんでした。</div>;
 
     const imgUrl = article.eyecatch?.url;
+    // 登録・ログイン後にこの記事へ戻ってこられるようにする
+    const returnTo = encodeURIComponent(`/story/${article.slug || article.id}`);
     // 💡 体験記用の大学データを抽出
     const school = article.school_info || article;
 
-    // 未ログイン時：最初のH2タイトルまでだけ表示
-    const fullContent = article.content || "<p>記事の中身がここに入ります。</p>";
-    const firstH2End = fullContent.indexOf("</h2>");
-    const previewContent = firstH2End !== -1
-        ? fullContent.slice(0, firstH2End + 5) // "</h2>" を含む
-        : fullContent.slice(0, 300);            // H2がない場合は300文字まで
+    // 未ログイン時はサーバー側（page.tsx）で本文が冒頭だけに切られて届く
+    const fullContent = article.content || "";
+    const previewContent = fullContent;
 
     return (
         <article className="max-w-[860px] mx-auto py-16 px-6 lg:px-0">
-            
-            {/* 1. アイキャッチ画像 (一番上) */}
-            {imgUrl && (
-                <div className="mb-8 -mx-6 lg:-mx-10">
-                    <img
-                        src={imgUrl}
-                        alt={article.title}
-                        className="w-full h-auto max-h-[500px] bg-gray-100 rounded-3xl shadow-md object-cover"
-                    />
-                </div>
-            )}
 
             {/* 2. ヘッダーセクション (タイトル → カテゴリ＆日付・著者) */}
             {/* 2. ヘッダーセクション (タイトル → 大学情報 ＆ 日付・著者) */}
             <header className="mb-12">
-                {/* タイトル (左寄せ) */}
-                <h1 className="text-3xl md:text-4xl lg:text-5xl font-extrabold leading-tight mb-8 text-gray-900">
-                    {article.title}
-                </h1>
+                <PageHeading
+                    title={article.title}
+                    description={article.description?.trim() || article.metaDescription?.trim()}
+                    centered
+                    className="mb-8"
+                />
 
                 {/* 大学情報(左) と 日付・著者(右) を横並びに配置 */}
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 pb-5">
-                    
+
                     {/* 左側：大学情報 */}
                     <div className="flex flex-wrap items-center gap-3">
                         {/* 🎓 合格体験記ならではの「大学・専攻バッジ」 */}
@@ -73,6 +64,17 @@ export default function StoryDetailClient({ article }: StoryDetailClientProps) {
                 </div>
             </header>
 
+            {/* アイキャッチ画像 */}
+            {imgUrl && (
+                <div className="mb-8 -mx-6 lg:-mx-10">
+                    <img
+                        src={imgUrl}
+                        alt={article.title}
+                        className="w-full h-auto max-h-[500px] bg-gray-100 rounded-3xl shadow-md object-cover"
+                    />
+                </div>
+            )}
+
             {/* Content Section */}
             {isLoaded && !isSignedIn ? (
                 /* 未ログイン：最初のH2タイトルまで + フェード */
@@ -93,14 +95,14 @@ export default function StoryDetailClient({ article }: StoryDetailClientProps) {
                     <p className="text-gray-500 text-sm mb-4">続きを読むには会員登録が必要です</p>
                     <div className="flex flex-col sm:flex-row gap-3 justify-center">
                         <Link
-                            href="/account/signup"
-                            className="inline-block px-10 py-3 bg-black text-white rounded-full font-bold hover:opacity-80 transition-opacity"
+                            href={`/account/signup?redirect_url=${returnTo}`}
+                            className="action-button inline-block px-10 py-3 font-bold"
                         >
                             無料で会員登録する
                         </Link>
                         <Link
-                            href="/account/login"
-                            className="inline-block px-10 py-3 border-2 border-black rounded-full font-bold hover:bg-black hover:text-white transition-all"
+                            href={`/account/login?redirect_url=${returnTo}`}
+                            className="action-button inline-block px-10 py-3 font-bold"
                         >
                             ログイン
                         </Link>

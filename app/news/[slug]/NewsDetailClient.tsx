@@ -1,15 +1,17 @@
 "use client";
 
-import { formatDate } from "@/lib/cms";
+import { formatDate, type NewsArticle } from "@/lib/cms";
+import Image from "next/image";
 import Link from "next/link";
+import { PageHeading } from "@/components/ui/PageIntro";
 
 interface NewsDetailClientProps {
-    article: any;
+    article: NewsArticle;
 }
 
 export default function NewsDetailClient({ article }: NewsDetailClientProps) {
     return (
-        <main className="mt-20 md:mt-[134px] min-h-screen bg-gray-50/50 pb-24">
+        <main className="mt-20 min-h-screen bg-gray-50/50 pb-24">
             {/* パンくずリスト */}
             <nav className="py-4 px-6 md:px-10 text-xs text-gray-500 bg-white border-b border-gray-100 flex items-center gap-2 overflow-x-auto whitespace-nowrap">
                 <Link href="/" className="hover:text-blue-600 font-bold transition-colors">TOP</Link>
@@ -24,30 +26,27 @@ export default function NewsDetailClient({ article }: NewsDetailClientProps) {
                 <header className="bg-white p-8 md:p-12 rounded-3xl shadow-sm border border-gray-200 mb-8 relative overflow-hidden">
                     {/* 左側の黒いライン装飾 */}
                     <div className="absolute top-0 left-0 w-2 h-full bg-black"></div>
-                    
-                    <div className="flex flex-col md:flex-row md:items-center gap-4 mb-6">
-                        <span className="bg-black text-white py-1.5 px-5 text-xs font-extrabold rounded-full tracking-widest shadow-sm w-fit">
-                            {article.subcategory || 'NEWS'}
-                        </span>
-                        <span className="text-gray-500 text-sm font-bold tracking-wide flex items-center gap-2">
+
+                    <PageHeading
+                        title={article.title}
+                        description={article.metaDescription?.trim()}
+                        centered
+                        className="mb-8"
+                    />
+                    <div className="flex flex-wrap items-center justify-center gap-4">
+                        <time dateTime={article.publishedAt} className="text-gray-500 text-sm font-bold tracking-wide flex items-center gap-2">
                             {/* 時計アイコン */}
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                             {formatDate(article.publishedAt)}
-                        </span>
+                        </time>
                     </div>
-                    
-                    <h1 className="text-2xl md:text-4xl font-extrabold leading-tight text-gray-900 tracking-tight">
-                        {article.title}
-                    </h1>
-                    
-                    {article.author && (
-                        <div className="mt-6 pt-6 border-t border-gray-100 text-right">
-                            <p className="text-gray-500 text-sm font-bold inline-flex items-center gap-2">
-                                <span className="text-lg">✍️</span> {article.author}
-                            </p>
-                        </div>
-                    )}
                 </header>
+
+                {article.eyecatch?.url && (
+                    <div className="relative mb-8 aspect-video overflow-hidden rounded-3xl bg-gray-100">
+                        <Image src={article.eyecatch.url} alt="" fill sizes="(max-width: 860px) 100vw, 860px" className="object-cover" />
+                    </div>
+                )}
 
                 {/* 🌟 2. 本文：白背景のカードにして読みやすさを極限まで高める */}
                 <div className="bg-white p-8 md:p-12 rounded-3xl shadow-sm border border-gray-200 mb-16">
@@ -63,7 +62,7 @@ export default function NewsDetailClient({ article }: NewsDetailClientProps) {
                 <footer className="text-center">
                     <Link
                         href="/news"
-                        className="inline-flex items-center justify-center gap-3 px-10 py-4 bg-gray-900 hover:bg-black text-white font-bold rounded-full transition-all hover:shadow-lg hover:-translate-y-1"
+                        className="action-button inline-flex items-center justify-center gap-3 px-10 py-4 font-bold"
                     >
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />

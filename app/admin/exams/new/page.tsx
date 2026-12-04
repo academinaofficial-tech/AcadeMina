@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import AdminExamNewClient from "./AdminExamNewClient";
+import PageIntro from "@/components/ui/PageIntro";
 
 export const metadata = {
   title: "教材登録 | Admin | AcadeMina",
@@ -23,9 +24,9 @@ export default async function AdminExamNewPage() {
   });
 
   return (
-    <main className="mt-20 md:mt-[134px] min-h-screen bg-gray-50/50 py-12 px-5">
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-extrabold mb-8 text-text">新しい教材を登録</h1>
+    <main className="mt-20 min-h-screen bg-gray-50/50">
+      <PageIntro title="新しい教材を登録" description="教材の情報や販売価格を入力します。" />
+      <div className="mx-auto max-w-4xl px-5 py-12">
         <AdminExamNewClient hierarchy={universities} />
       </div>
     </main>

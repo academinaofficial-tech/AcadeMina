@@ -3,6 +3,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import { safeRedirectPath } from "@/lib/safeRedirect";
 
 export async function submitOnboarding(formData: FormData) {
     const { userId } = await auth();
@@ -75,6 +76,5 @@ export async function submitOnboarding(formData: FormData) {
     }
 
     // リダイレクト先があればそこへ、なければマイページへ
-    const redirectTo = formData.get("redirectTo") as string;
-    redirect(redirectTo || "/mypage");
+    redirect(safeRedirectPath(formData.get("redirectTo"), "/mypage"));
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageIntro from "@/components/ui/PageIntro";
 
 // このページだけ検索結果に出さない
 export const metadata: Metadata = {
@@ -60,20 +61,15 @@ function InfoRow({
 
 export default function Page() {
   return (
-    <main className="mt-20 md:mt-[134px] min-h-screen bg-gray-50/50 pb-24">
+    <main className="mt-20 min-h-screen bg-gray-50/50 pb-24">
+      <PageIntro
+        title={<>利用規約・プライバシーポリシー・<wbr />特定商取引法に基づく表記</>}
+        description="AcadeMinaの利用条件、個人情報の取扱い、特定商取引法に基づく表記をご確認いただけます。"
+      />
       <div className="mx-auto max-w-[880px] px-5 pt-12 sm:px-6 md:pt-16">
       <div className="mb-10">
-        <p className="mb-3 text-[0.78rem] tracking-[0.12em] text-gray-400 uppercase">
-          AcadeMina
-        </p>
-        <h1 className="text-[1.7rem] font-bold leading-[1.4] text-[#2d2f31] sm:text-[2rem]">
-          利用規約・プライバシーポリシー・
-          <br className="sm:hidden" />
-          特定商取引法に基づく表記
-        </h1>
         <p className="mt-4 max-w-[760px] text-[0.92rem] leading-[1.9] text-gray-600">
           AcadeMina（以下「当サービス」といいます。）は、大学院入試対策教材、体験記、研究室情報その他関連情報を提供するサービスです。
-          当ページでは、当サービスの利用条件、個人情報の取扱い、ならびに特定商取引法に基づく表記をまとめて掲載しています。
         </p>
 
         <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[0.86rem] leading-[1.8] text-amber-900">
@@ -97,7 +93,7 @@ export default function Page() {
             <section>
               <h3 className="mb-2 font-bold text-[#2d2f31]">第2条（サービス内容）</h3>
               <p>
-                当サービスは、大学院入試対策教材、解答解説、体験記、研究室情報、コミュニティ機能、相談機能、その他これらに付随する情報提供を行います。
+                当サービスは、大学院入試対策教材、解答解説、体験記、研究室情報、その他これらに付随する情報を提供します。
               </p>
               <p className="mt-2">
                 当サービスは、事前の予告なく、サービス内容の追加、変更、停止または終了を行うことがあります。
@@ -109,7 +105,7 @@ export default function Page() {
                 第3条（情報の正確性等に関する免責）
               </h3>
               <p>
-                当サービスで提供される教材、解答解説、体験記、研究室情報、コラム、掲示板投稿、相談回答その他一切の情報は、作成者個人の見解、経験、調査結果または収集時点の情報に基づくものであり、当サービスはそれらの正確性、完全性、最新性、有用性、合法性、特定目的への適合性を保証しません。
+                当サービスで提供される教材、解答解説、体験記、研究室情報、コラムその他一切の情報は、作成者個人の見解、経験、調査結果または収集時点の情報に基づくものであり、当サービスはそれらの正確性、完全性、最新性、有用性、合法性、特定目的への適合性を保証しません。
               </p>
               <p className="mt-2">
                 当サービス上の情報には誤記、更新漏れ、主観的評価、不完全な情報が含まれる場合があります。ユーザーは、自らの判断と責任においてこれらの情報を利用するものとします。
@@ -155,7 +151,7 @@ export default function Page() {
                 第6条（料金、返品、返金、キャンセル）
               </h3>
               <p>
-                当サービスの有料商品または有料機能の料金は、各商品ページまたは申込画面に表示される金額とします。
+                当サービスの有料商品の料金は、各商品ページに表示される金額とします。
               </p>
               <p className="mt-2">
                 デジタルコンテンツの性質上、購入手続完了後の返品、返金、交換およびキャンセルには応じられません。
@@ -179,11 +175,10 @@ export default function Page() {
 
             <section>
               <h3 className="mb-2 font-bold text-[#2d2f31]">
-                第8条（アカウント・コミュニティ利用）
+                第8条（アカウントの利用）
               </h3>
               <p>
                 ユーザーは、登録情報を正確に管理し、自己の責任でアカウントを利用するものとします。
-                コミュニティ、相談機能、掲示板等において、虚偽情報の投稿、誹謗中傷、営業行為、勧誘行為、その他運営が不適切と判断する行為を行ってはなりません。
               </p>
             </section>
 
@@ -296,7 +291,7 @@ export default function Page() {
               </h3>
               <div className="space-y-1">
                 <p>取得した情報は、以下の目的で利用します。</p>
-                <p>・教材、サービス、コミュニティ機能の提供のため</p>
+                <p>・教材、サービスの提供のため</p>
                 <p>・本人確認、ログイン管理、不正利用防止のため</p>
                 <p>・購入確認、決済確認、ダウンロード提供のため</p>
                 <p>・お問い合わせへの対応のため</p>

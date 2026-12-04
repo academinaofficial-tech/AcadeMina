@@ -6,16 +6,35 @@ export default function ContactClient() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState(false);
 
+    const [error, setError] = useState("");
+
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setIsSubmitting(true);
+        setError("");
 
-        // Simulating API call
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        const form = new FormData(e.currentTarget);
+        const payload = Object.fromEntries(
+            ["type", "name", "affiliation", "email", "subject", "message", "website"].map((key) => [key, String(form.get(key) ?? "")])
+        );
 
-        setIsSubmitting(false);
-        setSubmitted(true);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        try {
+            const res = await fetch("/api/contact", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+            if (!res.ok) {
+                const data = await res.json().catch(() => null);
+                throw new Error(data?.error || "送信に失敗しました。");
+            }
+            setSubmitted(true);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "送信に失敗しました。");
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     if (submitted) {
@@ -30,7 +49,7 @@ export default function ContactClient() {
                 </p>
                 <button
                     onClick={() => setSubmitted(false)}
-                    className="inline-block bg-text text-white py-4 px-10 rounded-full font-bold transition-all hover:scale-105"
+                    className="action-button inline-block py-4 px-10 font-bold"
                 >
                     フォームに戻る
                 </button>
@@ -47,12 +66,12 @@ export default function ContactClient() {
                         お問い合わせの種類 <span className="text-accent ml-1">*</span>
                     </label>
                     <div className="flex flex-wrap gap-3">
-                        {["学生として", "研究室・教員として", "大学・企業として", "その他"].map((type) => (
-                            <label key={type} className="relative group flex-1 min-w-[150px]">
+                        {[["student", "学生として"], ["lab", "研究室・教員として"], ["univ_corp", "大学・企業として"], ["other", "その他"]].map(([value, type]) => (
+                            <label key={value} className="relative group flex-1 min-w-[150px]">
                                 <input
                                     type="radio"
                                     name="type"
-                                    value={type}
+                                    value={value}
                                     required
                                     className="peer absolute inset-0 opacity-0 cursor-pointer z-10"
                                 />
@@ -72,6 +91,8 @@ export default function ContactClient() {
                         <input
                             type="text"
                             required
+                            name="name"
+                            maxLength={200}
                             placeholder="例：山田 太郎"
                             className="w-full p-4 rounded-2xl border border-gray-100 font-bold focus:border-accent outline-none bg-gray-50/30 transition-all"
                         />
@@ -83,6 +104,8 @@ export default function ContactClient() {
                         <input
                             type="text"
                             required
+                            name="affiliation"
+                            maxLength={200}
                             placeholder="例：〇〇大学 / 株式会社〇〇"
                             className="w-full p-4 rounded-2xl border border-gray-100 font-bold focus:border-accent outline-none bg-gray-50/30 transition-all"
                         />
@@ -96,7 +119,9 @@ export default function ContactClient() {
                     <input
                         type="email"
                         required
-                        placeholder="yourname@example.com"
+                        name="email"
+                            maxLength={200}
+                            placeholder="yourname@example.com"
                         className="w-full p-4 rounded-2xl border border-gray-100 font-bold focus:border-accent outline-none bg-gray-50/30 transition-all"
                     />
                 </div>
@@ -108,7 +133,9 @@ export default function ContactClient() {
                     <input
                         type="text"
                         required
-                        placeholder="例：研究室情報の掲載について"
+                        name="subject"
+                            maxLength={200}
+                            placeholder="例：研究室情報の掲載について"
                         className="w-full p-4 rounded-2xl border border-gray-100 font-bold focus:border-accent outline-none bg-gray-50/30 transition-all"
                     />
                 </div>
@@ -120,7 +147,9 @@ export default function ContactClient() {
                     <textarea
                         required
                         rows={6}
-                        placeholder="詳細内容をご記入ください。"
+                        name="message"
+                            maxLength={2000}
+                            placeholder="詳細内容をご記入ください。"
                         className="w-full p-6 rounded-2xl border border-gray-100 font-bold focus:border-accent outline-none bg-gray-50/30 transition-all resize-none"
                     ></textarea>
                 </div>
@@ -129,15 +158,24 @@ export default function ContactClient() {
                     <label className="flex items-center gap-3 cursor-pointer group">
                         <input type="checkbox" required className="w-5 h-5 accent-accent" />
                         <span className="text-sm font-bold text-gray-400 group-hover:text-gray-600 transition-colors">
-                            プライバシーポリシーに同意する
+                            <a href="/legal" target="_blank" className="underline">プライバシーポリシー</a>に同意する
                         </span>
                     </label>
                 </div>
 
+                {/* スパム対策（人には見えない欄。入力されていたら送信を破棄） */}
+                <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+
+                {error && (
+                    <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-700">
+                        {error}<br />時間をおいて再度お試しいただくか、info@academina.com までご連絡ください。
+                    </p>
+                )}
+
                 <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-6 bg-text text-white rounded-full font-black text-xl shadow-xl shadow-black/10 transition-all hover:scale-[1.02] hover:bg-accent disabled:bg-gray-200 disabled:scale-100 active:scale-95"
+                    className="action-button w-full py-6 font-black text-xl"
                 >
                     {isSubmitting ? "送信中..." : "送信する →"}
                 </button>

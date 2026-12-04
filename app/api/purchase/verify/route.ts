@@ -23,6 +23,11 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Payment not completed" }, { status: 400 });
         }
 
+        // 他人の決済セッションIDで購入記録を作れないよう、購入者本人か確認
+        if (session.metadata?.userId !== userId) {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+
         // メタデータから購入した教材IDを取得
         const cartIds = session.metadata?.cartIds?.split(",") || [];
 
@@ -57,6 +62,6 @@ export async function POST(req: Request) {
         return NextResponse.json({ success: true, purchases, examIds: cartIds });
     } catch (err: any) {
         console.error("Verification Error:", err);
-        return NextResponse.json({ error: err.message }, { status: 500 });
+        return NextResponse.json({ error: "verification_failed" }, { status: 500 });
     }
 }

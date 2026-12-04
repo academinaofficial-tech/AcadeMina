@@ -55,11 +55,28 @@ const masterTags = [
   { tag: "有機化学", cat: "科目" },
 ];
 
+// タグの略称を、教材データ側の正式名称でも一致させるための読み替え
+const tagAliases: Record<string, string[]> = {
+  "東大院": ["東京大学", "東大"],
+  "東京科学大学院": ["東京科学大学", "東京工業大学", "東工大", "科学大"],
+  "京大院": ["京都大学", "京大"],
+  "阪大院": ["大阪大学", "阪大"],
+  "慶應院": ["慶應義塾大学", "慶應", "慶応"],
+  "東北大院": ["東北大学", "東北大"],
+  "名大院": ["名古屋大学", "名大"],
+  "九大院": ["九州大学", "九大"],
+};
+const matchesTerm = (text: string, term: string) =>
+  [term, ...(tagAliases[term] || [])].some((t) => text.includes(t.toLowerCase()));
+
 export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) {
+  // 価格の上限の初期値は、最も高い教材が必ず含まれる値にする
+  const maxPrice = Math.max(100000, ...initialExams.map((exam) => exam.price));
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [suggestions, setSuggestions] = useState<{ tag: string; cat: string }[]>([]);
-  const [priceRange, setPriceRange] = useState({ min: 0, max: 100000 });
+  const [priceRange, setPriceRange] = useState({ min: 0, max: maxPrice });
+  const [showFilters, setShowFilters] = useState(false);
 
   const [selectedUniversity, setSelectedUniversity] = useState("");
   const [selectedFaculty, setSelectedFaculty] = useState("");
@@ -138,7 +155,9 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
       if (selectedFaculty && school.faculty !== selectedFaculty) return false;
       if (selectedDepartment && school.department !== selectedDepartment) return false;
 
-      if (selectedTags.length > 0) {
+      // 入力中の文字（空白区切り）と選択中のタグは、すべて含む教材だけに絞る
+      const terms = [...selectedTags, ...searchQuery.trim().split(/\s+/).filter(Boolean)];
+      if (terms.length > 0) {
         const text = `
           ${exam.title}
           ${exam.category}
@@ -148,7 +167,7 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
           ${school.department}
         `.toLowerCase();
 
-        if (!selectedTags.every((tag) => text.includes(tag.toLowerCase()))) {
+        if (!terms.every((term) => matchesTerm(text, term.toLowerCase()))) {
           return false;
         }
       }
@@ -159,6 +178,7 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
     initialExams,
     priceRange,
     selectedTags,
+    searchQuery,
     selectedUniversity,
     selectedFaculty,
     selectedDepartment,
@@ -168,7 +188,7 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
     setSelectedTags([]);
     setSearchQuery("");
     setSuggestions([]);
-    setPriceRange({ min: 0, max: 100000 });
+    setPriceRange({ min: 0, max: maxPrice });
     setSelectedUniversity("");
     setSelectedFaculty("");
     setSelectedDepartment("");
@@ -176,9 +196,8 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
 
   return (
     <>
-      <div className="pt-[60px] pb-[50px] px-10 text-center relative overflow-hidden">
-        <h1 className="text-[2.5rem] font-extrabold mb-[15px] relative">教材ストア</h1>
-        <div className="max-w-[650px] mx-auto relative">
+      <div className="site-container pt-8 md:pt-10">
+        <div className="relative mx-auto max-w-3xl">
           <div className="flex flex-wrap gap-2 mb-3 min-h-[0px]">
             {selectedTags.map((tag) => (
               <span
@@ -194,24 +213,34 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
           </div>
 
           <div className="relative">
+            <label htmlFor="store-search" className="mb-2 block text-sm font-bold text-text">教材を検索</label>
             <input
+              id="store-search"
               autoComplete="off"
-              className="w-full py-4 pr-[50px] pl-5 border-none rounded-full text-black text-lg outline-none shadow-lg"
+              className="form-field px-4 py-3.5 text-base"
               placeholder="大学名、科目、キーワードを入力"
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter で入力中の文字をタグとして確定
+                if (e.key === "Enter" && !e.nativeEvent.isComposing && searchQuery.trim()) {
+                  e.preventDefault();
+                  addTag(searchQuery.trim());
+                }
+              }}
             />
             {suggestions.length > 0 && (
-              <div className="absolute top-full left-0 right-0 bg-white rounded-xl shadow-2xl mt-2 max-h-[250px] overflow-y-auto z-[100]">
+              <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-[250px] overflow-y-auto rounded-md border border-border bg-white shadow-md">
                 {suggestions.map((s) => (
-                  <div
+                  <button
+                    type="button"
                     key={s.tag}
-                    className="py-3 px-5 text-gray-800 cursor-pointer flex justify-between items-center hover:bg-gray-100"
+                    className="flex w-full cursor-pointer items-center justify-between gap-2 px-5 py-3 text-left text-text hover:bg-surface focus-visible:bg-surface"
                     onClick={() => addTag(s.tag)}
                   >
                     <span>#{s.tag}</span>
                     <span className="text-xs bg-gray-200 px-2 py-1 rounded">{s.cat}</span>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
@@ -219,16 +248,27 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row max-w-[1200px] mx-auto py-10 px-5 gap-10">
-        <aside className="w-full md:w-[260px] shrink-0 space-y-8">
-          <div>
-            <h3 className="text-lg font-bold mb-4 border-b-2 border-text pb-2">絞り込み</h3>
+      <div className="site-container flex flex-col items-start gap-6 py-10 lg:flex-row lg:gap-8">
+        <aside className="w-full shrink-0 rounded-md border border-border bg-white lg:w-[238px] lg:p-5">
+          <h2 className="hidden border-b border-border pb-3 text-lg font-bold text-text lg:mb-4 lg:block">絞り込み</h2>
+          <button
+            type="button"
+            className="flex w-full cursor-pointer items-center justify-between gap-4 p-4 text-left font-bold text-text focus-visible:outline-2 focus-visible:outline-accent lg:hidden"
+            aria-expanded={showFilters}
+            aria-controls="store-filters"
+            onClick={() => setShowFilters((open) => !open)}
+          >
+            絞り込み
+            <span aria-hidden="true" className="text-accent">{showFilters ? "−" : "+"}</span>
+          </button>
+          <div id="store-filters" className={`${showFilters ? "block border-t border-border p-4" : "hidden"} lg:block lg:border-0 lg:p-0`}>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-bold mb-2">大学</label>
+                <label htmlFor="store-university" className="mb-2 block text-sm font-bold">大学</label>
                 <select
-                  className="w-full p-3 border rounded-lg bg-white"
+                  id="store-university"
+                  className="form-field p-3 text-sm"
                   value={selectedUniversity}
                   onChange={(e) => {
                     setSelectedUniversity(e.target.value);
@@ -246,9 +286,10 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
               </div>
 
               <div>
-                <label className="block text-sm font-bold mb-2">研究科・学部</label>
+                <label htmlFor="store-faculty" className="mb-2 block text-sm font-bold">研究科・学部</label>
                 <select
-                  className="w-full p-3 border rounded-lg bg-white disabled:bg-gray-100 disabled:text-gray-400"
+                  id="store-faculty"
+                  className="form-field p-3 text-sm"
                   value={selectedFaculty}
                   onChange={(e) => {
                     setSelectedFaculty(e.target.value);
@@ -266,9 +307,10 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
               </div>
 
               <div>
-                <label className="block text-sm font-bold mb-2">専攻</label>
+                <label htmlFor="store-department" className="mb-2 block text-sm font-bold">専攻</label>
                 <select
-                  className="w-full p-3 border rounded-lg bg-white disabled:bg-gray-100 disabled:text-gray-400"
+                  id="store-department"
+                  className="form-field p-3 text-sm"
                   value={selectedDepartment}
                   onChange={(e) => setSelectedDepartment(e.target.value)}
                   disabled={!selectedFaculty}
@@ -287,7 +329,8 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
                 <div className="flex gap-2 items-center">
                   <input
                     type="number"
-                    className="w-full p-2 border rounded"
+                    aria-label="最低価格（円）"
+                    className="form-field min-w-0 p-2 text-sm"
                     placeholder="¥0"
                     value={priceRange.min}
                     onChange={(e) =>
@@ -297,11 +340,12 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
                   <span>〜</span>
                   <input
                     type="number"
-                    className="w-full p-2 border rounded"
+                    aria-label="最高価格（円）"
+                    className="form-field min-w-0 p-2 text-sm"
                     placeholder="¥10万"
                     value={priceRange.max}
                     onChange={(e) =>
-                      setPriceRange({ ...priceRange, max: Number(e.target.value) || 100000 })
+                      setPriceRange({ ...priceRange, max: Number(e.target.value) || maxPrice })
                     }
                   />
                 </div>
@@ -309,7 +353,7 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
 
               <button
                 onClick={handleResetFilters}
-                className="w-full py-3 rounded-lg bg-gray-100 hover:bg-gray-200 font-bold transition-colors"
+                className="action-button w-full py-3 font-bold"
               >
                 条件をクリア
               </button>
@@ -317,13 +361,13 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
           </div>
         </aside>
 
-        <div className="flex-1">
-          <h2 className="text-2xl font-extrabold mb-8 flex items-center gap-3">
+        <div className="w-full min-w-0 flex-1">
+          <h2 className="mb-5 flex flex-wrap items-baseline gap-3 border-b-2 border-navy pb-3 text-2xl font-extrabold">
             すべての教材
-            <span className="text-sm font-normal text-gray-400">{filteredExams.length}件</span>
+            <span className="text-sm font-medium text-slate-600">{filteredExams.length}件</span>
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {filteredExams.map((exam) => {
               const school = getSchoolData(exam);
 
@@ -331,19 +375,19 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
                 <Link
                   href={`/exam/product/${exam.id}`}
                   key={exam.id}
-                  className="bg-white border rounded-xl overflow-hidden hover:shadow-xl transition-all group block"
+                  className="editorial-card action-link group flex h-full flex-col overflow-hidden"
                 >
                   <div
-                    className="h-48 bg-gray-200 bg-cover bg-center"
-                    style={{ backgroundImage: `url(${exam.image || "/placeholder.png"})` }}
+                    className="h-40 shrink-0 bg-surface bg-cover bg-center"
+                    style={{ backgroundImage: `url("${exam.image || "/images/exam.png"}")` }}
                   />
 
-                  <div className="p-5">
+                  <div className="flex flex-1 flex-col p-5">
                     <div className="text-xs font-bold text-accent uppercase mb-2">
                       {exam.category}
                     </div>
 
-                    <h3 className="font-bold text-lg mb-3 line-clamp-2 h-14 group-hover:text-accent transition-colors">{exam.title}</h3>
+                    <h3 className="mb-3 font-bold leading-relaxed break-words group-hover:text-accent">{exam.title}</h3>
 
                     {(school.university || school.faculty || school.department) && (
                       <div className="flex flex-wrap gap-2 mb-4">
@@ -365,11 +409,11 @@ export default function ExamStoreClient({ initialExams }: ExamStoreClientProps) 
                       </div>
                     )}
 
-                    <div className="flex justify-between items-center mt-auto">
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                       <span className="text-xl font-extrabold group-hover:text-accent transition-colors">
                         ¥{exam.price.toLocaleString()}
                       </span>
-                      <span className="bg-text text-white px-4 py-2 rounded-lg font-bold group-hover:bg-accent transition-colors block text-center">
+                      <span className="action-button block px-3 py-2 text-center text-xs font-bold">
                         詳細を見る
                       </span>
                     </div>

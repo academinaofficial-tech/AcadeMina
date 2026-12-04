@@ -3,6 +3,7 @@
 import { Department, University, Exam } from "@prisma/client";
 import Link from "next/link";
 import { useState } from "react";
+import PageIntro from "@/components/ui/PageIntro";
 
 interface DeptWithRelations extends Department {
     faculty: {
@@ -34,16 +35,8 @@ export default function ExamDetailClient({ department, products, recommendations
 
     return (
         <div className="bg-white min-h-screen">
-            {/* Header Tier */}
-            <div className="bg-white py-16 px-5 text-center border-b border-gray-100">
-                <div className="max-w-[1000px] mx-auto">
-                    <div className="text-sm md:text-base font-bold text-gray-400 mb-3 uppercase tracking-widest">
-                        {department.faculty.university.name}
-                    </div>
-                    <h1 className="text-3xl md:text-5xl font-black mb-8 leading-tight">
-                        {department.name}
-                    </h1>
-                    <div className="flex justify-center gap-3 flex-wrap">
+            <PageIntro title={department.name} description={department.faculty.university.name}>
+                <div className="flex flex-wrap justify-center gap-3">
                         {department.faculty.university.tags.map(tag => (
                             <span key={tag} className="text-xs md:text-sm px-4 py-2 rounded-full border border-gray-200 font-bold bg-gray-50/50 text-gray-500">
                                 {tag}
@@ -54,9 +47,8 @@ export default function ExamDetailClient({ department, products, recommendations
                                 {department.faculty.university.area}
                             </span>
                         )}
-                    </div>
                 </div>
-            </div>
+            </PageIntro>
 
             <div className="max-w-[1000px] mx-auto py-12 px-5">
                 {/* Category Filters */}
@@ -65,10 +57,8 @@ export default function ExamDetailClient({ department, products, recommendations
                         <button
                             key={cat.id}
                             onClick={() => setSelectedCategory(cat.id)}
-                            className={`whitespace-nowrap px-6 py-3 rounded-full font-bold text-sm transition-all duration-300 border ${selectedCategory === cat.id
-                                ? "bg-text text-white border-text shadow-lg transform scale-105"
-                                : "bg-white text-gray-500 border-gray-200 hover:border-gray-400"
-                                }`}
+                            aria-pressed={selectedCategory === cat.id}
+                            className="action-button whitespace-nowrap px-6 py-3 font-bold text-sm"
                         >
                             {cat.name}
                         </button>
@@ -84,7 +74,7 @@ export default function ExamDetailClient({ department, products, recommendations
                                 href={`/exam/product/${p.id}`}
                                 className="bg-white border border-gray-100 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:shadow-xl group"
                             >
-                                <div className="h-44 bg-gray-100 bg-cover bg-center" style={{ backgroundImage: `url('${p.image}')` }}></div>
+                                <div className="h-44 bg-gray-100 bg-cover bg-center" style={{ backgroundImage: `url("${p.image || '/images/exam.png'}")` }}></div>
                                 <div className="p-6">
                                     <div className="text-[0.7rem] font-bold text-accent mb-2 uppercase tracking-tight">
                                         {categories.find(c => c.id === p.category)?.name || p.category}

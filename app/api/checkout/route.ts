@@ -8,7 +8,7 @@ export async function POST(req: Request) {
     try {
         const { userId } = await auth();
         if (!userId) {
-            return new NextResponse("Unauthorized", { status: 401 });
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
         
         const { examId } = await req.json();
@@ -26,6 +26,17 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Product not found" }, { status: 404 });
         }
 
+        // 購入記録は Profile に紐づくため、プロフィール未登録のまま決済させない
+        const profile = await prisma.profile.findUnique({ where: { id: userId } });
+        if (!profile) {
+            return NextResponse.json({ error: "profile_required" }, { status: 409 });
+        }
+
+        const alreadyPurchased = await prisma.purchase.findFirst({ where: { profileId: userId, examId } });
+        if (alreadyPurchased) {
+            return NextResponse.json({ error: "already_purchased" }, { status: 409 });
+        }
+
         // Checkout Sessionを作成
         const session = await stripe.checkout.sessions.create({
             payment_method_types: ["card"],
@@ -39,7 +50,7 @@ export async function POST(req: Request) {
                             images: [
                                 exam.image
                                     ? (exam.image.startsWith("http") ? exam.image : `${process.env.NEXT_PUBLIC_APP_URL}${exam.image}`)
-                                    : `${process.env.NEXT_PUBLIC_APP_URL}/placeholder.png`
+                                    : `${process.env.NEXT_PUBLIC_APP_URL}/images/exam.png`
                             ],
                         },
                         unit_amount: exam.price,
@@ -59,7 +70,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ url: session.url });
     } catch (err: any) {
         console.error("Stripe Checkout Error:", err);
-        return NextResponse.json({ error: err.message }, { status: 500 });
+        return NextResponse.json({ error: "checkout_failed" }, { status: 500 });
     }
 }
 
